@@ -1,26 +1,23 @@
-//! Community and project links: the Discord button (app bar) and the URLs About and Home list.
-//! Icons are Lucide's (ISC); Discord's own logo is a trademark, so the button uses a chat icon
-//! on Discord's colour with the word "Discord".
+//! Community and project links: the app bar's GitHub button (DRAWCraft's repository, in the place
+//! upstream gives its Discord button) and the URLs About and Home list. Icons are Lucide's (ISC);
+//! GitHub's own logo is a trademark, so the button uses a branch icon with the word "GitHub".
 
 use craft::behavior::IconId;
 use craft::ui::buttons::Button;
 use craft::ui::contract::{Props, Show};
 use craft::ui::primitives::IconSpec;
-use craft::ui::style::DataColor;
-use egui::{Color32, Ui};
+use egui::Ui;
 
 use crate::VectorcraftApp;
 
-/// Discord's brand colour (a colour, not a logo).
-const DISCORD: Color32 = Color32::from_rgb(0x58, 0x65, 0xF2);
-
-/// The Discord button: the app's filled push button with no edge, as production's app bar drew it, with Discord's colour
-/// on its icon alone. It opens the community link.
+/// The app bar's repository button (DRAWCraft has no community Discord of its own): the app's
+/// filled push button with no edge. It opens DRAWCraft's repository (`help.github`). The function
+/// keeps upstream's name so the bar's code merges unchanged.
 pub fn discord_button(app: &mut VectorcraftApp, ui: &mut Ui) {
-    let icon = IconSpec::svg(IconId::new("message-circle")).data_color(DataColor::new(DISCORD));
-    let shown = Button::new(tl!("Discord")).icon(icon).tooltip(tl!("Join the ArtCraft community on Discord (discord.gg/artcraft)")).show(ui);
+    let icon = IconSpec::svg(IconId::new("git-branch"));
+    let shown = Button::new(tl!("GitHub")).icon(icon).tooltip(tl!("VectorCraft on GitHub")).show(ui);
     if shown.clicks > 0 {
-        app.open_link("help.discord");
+        app.open_link("help.github");
     }
 }
 
@@ -69,7 +66,7 @@ mod tests {
                 "https://discord.gg/artcraft",
                 "https://getartcraft.com",
                 "https://getartcraft.com/apps/vectorcraft",
-                "https://github.com/storytold/vectorcraft"
+                "https://github.com/DraftCraft-DEV/DRAWCraft"
             ]
         );
         // The control channel / MCP path returns the URL without opening a browser.

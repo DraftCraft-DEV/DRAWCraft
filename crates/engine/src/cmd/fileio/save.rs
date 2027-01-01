@@ -355,8 +355,15 @@ pub fn save_plan(s: &Session, mode: SaveMode, p: &Value) -> Result<SavePlan> {
     // Save writes the document's own file; the other modes only where they are told to.
     let path =
         path.or_else(|| (mode == SaveMode::Save && !st.converted && !st.recovered && format.id == st.format).then(|| st.path.clone()).flatten());
-    let stem = file_stem(st.path.as_deref().unwrap_or(&source.title));
+    let mut stem = file_stem(st.path.as_deref().unwrap_or(&source.title));
     let ext = format.extensions[0];
+    // DRAWCraft: native files save as `.drawcraft`, the name upstream's old files have. An old
+    // `.drawcraft` file opens converted, and Save must not suggest its own name: upstream suggested
+    // the new extension instead, so the old file is never written over. Only the native format: a
+    // converted file in another format (an SVG) already saves under the native extension.
+    if st.converted && format.id == "vectorcraft" && st.path.as_deref().is_some_and(|p| super::extension(p) == ext) {
+        stem = format!("{stem} converted");
+    }
     let name = match mode {
         SaveMode::Copy => format!("{stem} copy.{ext}"),
         SaveMode::Template => format!("{stem} template.{ext}"),

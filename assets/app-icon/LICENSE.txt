@@ -1,12 +1,63 @@
-VectorCraft app icon (vectorcraft.svg, vectorcraft-small.svg and every file derived from them in this
-directory: vectorcraft-1024.png, vectorcraft-macos-512.png, vectorcraft.icns, vectorcraft.ico, hicolor/).
+DRAWCraft brand terms
 
-Original artwork made for this project by the project owner, drawn in ArtCraft and vectorised for
-VectorCraft (no third-party material). Licensed like the rest of VectorCraft, under either of
+The marks
+  - the name DRAWCraft™ (also written DRAWCRAFT or Drawcraft);
+  - the DRAWCraft logo: the app icon beside the wordmark DRAWCraft, with DRAW in bold capitals
+    (docs/images/drawcraft-logo.svg and docs/images/drawcraft-logo-dark.svg);
+  - the DRAWCraft app icon: an engraved knight's helm with a feathered plume on a blue tile
+    (assets/app-icon/vectorcraft.svg, vectorcraft-small.svg and every file derived from them in
+    this directory: vectorcraft-1024.png, vectorcraft-macos-512.png, vectorcraft.icns,
+    vectorcraft.ico and hicolor/). The scripts that draw them, packaging/knight-icon.mjs and
+    packaging/drawcraft-logo.mjs, draw these marks, and what they draw is covered by these terms.
 
-  * Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
-  * MIT license (https://opensource.org/licenses/MIT)
+Copyright
+  Copyright (c) 2026 Design Engineering Ventures. WithShalom Studios created the logo, the app
+  icon and the code that draws them (packaging/knight-icon.*, packaging/drawcraft-logo.*), and
+  on 29 December 2026 transferred the copyright in them to DraftCraft Engineering Ventures
+  (renamed Design Engineering Ventures on 29 December 2026). The record is
+  docs/brand/copyright-transfer.md in https://github.com/DraftCraft-DEV/DraftCraft.
+  The logo, the icon and those two scripts are under these terms, not under the code licence.
 
-at your option.
+Owner
+  DRAWCraft™, the DRAWCraft logo and the DRAWCraft app icon are trademarks of Design
+  Engineering Ventures (https://github.com/DraftCraft-DEV), the organization that makes DRAWCraft.
+  Design Engineering Ventures claims them as its trademarks from 29 December 2026. The ™ sign
+  marks a claimed trademark; it is not a registration. Design Engineering Ventures was called
+  DraftCraft Engineering Ventures until 29 December 2026; the record of the new name is
+  https://github.com/DraftCraft-DEV/DraftCraft/blob/main/docs/brand/rebrand-2026-12-29.md.
 
-Regenerate the derived files with packaging/icons.sh.
+Origin
+  WithShalom Studios created the name, the logo and the app icon, and first used them in public for
+  its drawing application at https://github.com/DraftCraft-DEV/DRAWCraft (then
+  withshalom/drawcraft): first use 28 October 2026 at 17:20 −0700 (29 October 2026, 00:20 UTC),
+  commit ad599fce7e, tagged withshalom-first-use-2026-10-29. The record is
+  docs/brand/drawcraft-claim.md in https://github.com/DraftCraft-DEV/DraftCraft.
+  WithShalom Studios keeps the credit for creating the name, the logo and the app icon.
+
+What the code licence covers
+  The source code of this repository is licensed under the MIT License or the Apache License,
+  Version 2.0, at your option (LICENSE-MIT, LICENSE-APACHE). The marks above are not covered by
+  those licences, and those licences grant no right to use the DRAWCraft name, logo or app icon as
+  a mark (the Apache License says so in its section 6).
+
+  Copies of the icon and logo published before these terms, in this repository's October 2026
+  history, were offered under MIT OR Apache-2.0. Those copies keep that copyright licence as
+  artwork, but it grants no trademark rights in them.
+
+Forks and redistribution
+  You may fork, modify and redistribute the code under its licence. A modified version or a fork
+  must not be presented as DRAWCraft or with the DRAWCraft logo or app icon, and must not suggest
+  that Design Engineering Ventures made, endorsed or supports it, unless Design Engineering
+  Ventures agrees in writing. Replace the icon and logo with your own. You may say truthfully that
+  your work is based on, or compatible with, DRAWCraft.
+
+  The terms for all the marks of the D.E.V. family are in
+  https://github.com/DraftCraft-DEV/DraftCraft/blob/main/docs/brand/BRAND-AGREEMENT.md and the list
+  of the marks is in https://github.com/DraftCraft-DEV/DraftCraft/blob/main/TRADEMARKS.md.
+
+Not DRAWCraft's
+  The nightly icons in this directory (vectorcraft-nightly*) are upstream VectorCraft's, recoloured
+  from its dragon, under its MIT OR Apache-2.0 licence. DRAWCraft builds no nightlies.
+
+Contact
+  Design Engineering Ventures, https://github.com/DraftCraft-DEV

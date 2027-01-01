@@ -128,6 +128,8 @@ mod mesh_picks;
 mod missing_links;
 mod moved;
 mod nativefile;
+// DRAWCraft: `.drawcraft` files.
+mod drawcraft_files;
 mod newart;
 mod newdoc;
 mod objects_on_path;

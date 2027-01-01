@@ -235,7 +235,7 @@ fn adapter_summary(info: &eframe::wgpu::AdapterInfo) -> String {
 fn native_options(custom_titlebar: bool, windows: bool) -> eframe::NativeOptions {
     eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title(vectorcraft_ui_egui::os_window::name())
+            .with_title(vectorcraft_ui_egui::os_window::display_name())
             .with_inner_size(DEFAULT_SIZE)
             .with_min_inner_size(MIN_SIZE)
             .with_drag_and_drop(true)
