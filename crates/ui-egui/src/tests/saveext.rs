@@ -611,3 +611,21 @@ fn save_as_asks_again_for_a_name_the_document_portal_did_not_grant() {
     answer_top(&mut app, &[], true);
     assert_eq!(last(&w), format!("{portal}/Untitled-1.pdf"));
 }
+
+/// Save As suggests the native extension the document's file already has: a `.vectorcraft` file
+/// keeps `.vectorcraft`, which VectorCraft reads as a current file; a new or `.drawcraft` document
+/// is offered `.drawcraft`.
+#[test]
+fn save_as_keeps_the_native_extension_of_the_documents_file() {
+    for (file, suggested) in
+        [(None, "Untitled-1.drawcraft"), (Some("/art/Poster.vectorcraft"), "Poster.vectorcraft"), (Some("/art/Poster.drawcraft"), "Poster.drawcraft")]
+    {
+        let (mut app, picker, w) = saving_app();
+        if let Some(file) = file {
+            app.run("file.saveAs", json!({"path": file})).unwrap();
+            assert_eq!(last(&w), file);
+        }
+        let _ = app.run("file.saveAs", json!({}));
+        assert_eq!(suggested_name(&picker).as_deref(), Some(suggested), "{file:?}");
+    }
+}
