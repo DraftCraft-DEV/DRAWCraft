@@ -73,6 +73,13 @@ pub fn name() -> &'static str {
     name_for(identity())
 }
 
+/// The name the interface shows for this build: [`name`] with the product's name
+/// (`crate::i18n::brand`). [`name`] itself stays upstream's, because it also names the settings
+/// folder and the OS identity.
+pub fn display_name() -> &'static str {
+    crate::i18n::brand(name())
+}
+
 /// Whether the stable services (the updater, the control channel, the shared suite state) may run.
 pub const fn stable_services_for(identity: LaunchIdentity) -> bool {
     matches!(identity, LaunchIdentity::Stable)

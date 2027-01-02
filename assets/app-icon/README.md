@@ -1,9 +1,13 @@
-# VectorCraft app icon
+# DRAWCraft app icon
 
-**Creature:** a regal engraved dragon, VectorCraft's mascot.
+**Figure:** a medieval knight's helm: a great bascinet with a pointed visor, eye slits and breathing
+holes, a plume of ostrich feathers, the gorget and the shoulder plates. DRAWCraft's mascot, the
+companion to upstream VectorCraft's dragon.
 
-**Style:** an engraving-style portrait in the Crafting Apps owl template (the FilmCraft owl): a tight
-head-and-shoulders portrait on a full-bleed field, no frame or roundel, with the body running off the tile.
+**Style:** an engraving-style portrait in the Crafting Apps template (as VectorCraft's dragon and the
+FilmCraft owl): a tight head-and-shoulders portrait on a full-bleed field, no frame or roundel, with the
+armour running off the tile. Tone comes only from engraved lines that swell from the highlight into the
+shadow; there are no filled greys.
 
 **Palette** (exactly three colours):
 
@@ -11,30 +15,31 @@ head-and-shoulders portrait on a full-bleed field, no frame or roundel, with the
 |---|---|---|
 | Ink | `#0b0b0c` | line work and contour |
 | Paper | `#efe9dc` | the figure |
-| VectorCraft colour | `#e8573f` | the full-bleed field |
+| DRAWCraft colour | `#2d5c9e` | the full-bleed field (heraldic azure) |
 
 **Tile:** `viewBox="0 0 512 512"`, a rounded square with `rx=112`, clipped. The macOS files add Apple's
 transparent margin (tile = 824/1024 of the canvas); Windows and Linux use the tile edge to edge.
 
-**Provenance:** the owner's original ArtCraft drawing, vectorised. `vectorcraft.svg` is the canonical
-artwork. Licence: see `LICENSE.txt`.
+**Provenance:** original artwork for DRAWCraft, generated in code by
+[`packaging/knight-icon.mjs`](../../packaging/knight-icon.mjs) (node, no packages, deterministic).
+`vectorcraft.svg` is its output and the canonical artwork; `vectorcraft-small.svg` is the same file. The
+file names stay those of upstream so every build and packaging script keeps working unchanged.
+Brand terms: see `LICENSE.txt`. The icon is a DRAWCraft™ mark of Design Engineering Ventures, made by
+WithShalom Studios; it is not covered by the code licence, and a fork replaces it.
 
 ## Files
 
 | File | What | Used by |
 |---|---|---|
-| `vectorcraft.svg` | master vector (traced at 2048 px, about 700 KB) | source for everything below |
-| `vectorcraft-small.svg` | lighter vector (traced at 1024 px, about 370 KB) | `hicolor/scalable` |
-| `vectorcraft-1024.png` | full tile, 1024 px | docs, store listings |
+| `vectorcraft.svg` | master vector (the generator's output, about 400 KB) | source for everything below |
+| `vectorcraft-small.svg` | the same vector | `hicolor/scalable` |
+| `vectorcraft-1024.png` | full tile, 1024 px | docs, store listings (the README shows `docs/images/drawcraft-logo*.svg`) |
 | `vectorcraft-macos-512.png` | tile with Apple margin, 512 px | runtime Dock icon (`apps/vectorcraft/src/main.rs`) |
 | `vectorcraft.icns` | macOS icon set, 16 to 1024 px | `cargo xtask bundle` (`CFBundleIconFile`) |
 | `vectorcraft.ico` | Windows icon, 16 to 256 px | `apps/vectorcraft/build.rs` (embedded in the `.exe`) |
 | `hicolor/<size>/apps/ai.storyteller.vectorcraft.png` | Linux theme icons, 16 to 512 px; the 256 one is also the runtime icon on Windows and Linux, the 128 one the brand mark in the app bar and About box (`crates/ui-egui/src/brand.rs`) | `packaging/linux/ai.storyteller.vectorcraft.desktop` |
 | `hicolor/scalable/apps/ai.storyteller.vectorcraft.svg` | Linux scalable icon | as above |
-| `vectorcraft-nightly.png` | the full tile with a deeper field, 1024 px | the Nightly feed's art (`packaging/nightly-icons.py`) |
-| `vectorcraft-nightly-1024.png` | the same tile with Apple's margin, 1024 px | the Nightly `.app` master |
-| `vectorcraft-nightly.ico` | Windows icons for the Nightly executable, 16 to 256 px | `apps/vectorcraft/build.rs` when built for `nightly-v1` |
-| `vectorcraft-nightly.icns` | macOS icon set for the Nightly `.app`, 16 to 1024 px | `packaging/macos/nightly.sh` |
+| `vectorcraft-nightly.png`, `vectorcraft-nightly-1024.png`, `vectorcraft-nightly.ico`, `vectorcraft-nightly.icns` | upstream VectorCraft's Nightly art (its dragon on a deeper field), kept unchanged | upstream's Nightly builds only; DRAWCraft builds no nightlies |
 
 ## How it reaches each OS
 
@@ -44,17 +49,18 @@ artwork. Licence: see `LICENSE.txt`.
   menu, Explorer, Alt-Tab); the runtime icon covers the title bar.
 - **Linux:** install `packaging/linux/ai.storyteller.vectorcraft.desktop` to `share/applications/` and
   `hicolor/` to `share/icons/`. The app sets its Wayland app ID / X11 class to
-  `ai.storyteller.vectorcraft`, so the dock matches the window to the launcher.
+  `ai.storyteller.vectorcraft` (DRAWCraft's own identifiers are still to come).
+- **Web:** the page's favicon and home-screen icon (`apps/vectorcraft-web/index.html`).
 
 ## Regenerate
 
-Edit or replace `vectorcraft.svg` (and `vectorcraft-small.svg`), then run `packaging/icons.sh`
-(needs `resvg`; `iconutil` on macOS for the `.icns`). It writes every PNG, the `.ico` (via
-`cargo xtask ico`) and the `.icns`.
+```sh
+node packaging/knight-icon.mjs > assets/app-icon/vectorcraft.svg
+cp assets/app-icon/vectorcraft.svg assets/app-icon/vectorcraft-small.svg
+packaging/icons.sh
+node packaging/drawcraft-logo.mjs   # the README logos embed the icon: docs/images/drawcraft-logo*.svg
+```
 
-The Nightly art comes from the committed stable art, not from a new drawing: `python3
-packaging/nightly-icons.py` solves each pixel's field contribution from the three-colour palette
-(`#e8573f`, `#0b0b0c`, `#efe9dc`), adds the deeper field (`#a83a24`) and leaves the figure (ink and
-paper) exactly as it was, then scales every frame natively with ffmpeg and packs the `.ico` (32bpp
-BGRA frames with AND masks up to 128, a PNG frame for 256) and the `.icns` (PNG frames). No badge,
-no crescent and no letter: the field alone says Nightly.
+`packaging/icons.sh` needs `resvg` (and `iconutil` on macOS for the `.icns`). The committed files of
+2026-10-28 were rendered with Chromium at the same sizes and viewBoxes, with the `.ico` from
+`cargo xtask ico` and the `.icns` written as PNG entries.

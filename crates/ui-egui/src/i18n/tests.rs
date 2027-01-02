@@ -7,6 +7,53 @@ fn lang(code: &str) -> Lang {
     Lang::from_code(code).unwrap_or_else(|| panic!("{code} registered"))
 }
 
+/// DRAWCraft: the interface says the product's name wherever upstream's strings say "VectorCraft",
+/// in English and in the catalogs, while names inside file names and the credits stay as written.
+#[test]
+fn the_product_name_is_swapped_as_text_is_looked_up() {
+    let de = lang("de");
+    assert_eq!(tr(Lang::EN, "About VectorCraft"), "About DRAWCraft");
+    assert_eq!(tr(de, "Quit VectorCraft"), "DRAWCraft beenden");
+    assert_eq!(brand("Made by VectorCraft."), "Made by DRAWCraft.");
+    assert_eq!(brand("VectorCraft, VectorCraft"), "DRAWCraft, DRAWCraft");
+    for kept in ["VectorCraft-logo.svg", "old/VectorCraft.svg", "MyVectorCraft", "VectorCraft_2", "no name here"] {
+        assert_eq!(brand(kept), kept);
+    }
+    assert_eq!(brand(CREDITS), CREDITS);
+    // Upstream's own page keeps upstream's name, translated or not.
+    assert_eq!(tr(Lang::EN, "VectorCraft on getartcraft.com"), "VectorCraft on getartcraft.com");
+    assert_eq!(tr(de, "VectorCraft on getartcraft.com"), "VectorCraft auf getartcraft.com");
+    // The same string comes back as the same text every frame, without another copy.
+    assert!(std::ptr::eq(brand("Quit VectorCraft"), brand("Quit VectorCraft")));
+    assert_eq!(message(Lang::EN, "Loading VectorCraft…"), "Loading DRAWCraft…");
+    assert_eq!(trn(Lang::EN, 2, "{n} VectorCraft file", "{n} VectorCraft files"), "2 DRAWCraft files");
+    // Translations join the name to hyphens, suffixes and particles; it is still the product.
+    for (shown, renamed) in [
+        ("VectorCraft-Hilfe öffnen", "DRAWCraft-Hilfe öffnen"),
+        ("VectorCraft를 종료", "DRAWCraft를 종료"),
+        ("Lopeta VectorCraftin käyttö", "Lopeta DRAWCraftin käyttö"),
+        ("יציאה מ-VectorCraft", "יציאה מ-DRAWCraft"),
+    ] {
+        assert_eq!(branded("Quit VectorCraft", shown), renamed);
+    }
+    // A translation of a source that names a file, not the product, keeps it.
+    assert_eq!(branded("Open VectorCraft-logo.svg", "VectorCraft-logo.svg öffnen"), "VectorCraft-logo.svg öffnen");
+    // Save Options' version choices name the upstream releases that read the file.
+    let release = "VectorCraft {release} and later (version {n})";
+    assert_eq!(tr(Lang::EN, release), release);
+    // A message's user data stays as written: file names, paths and quoted names.
+    let catalog_text = "@msg\tVectorCraft couldn't open {file}\tVectorCraft konnte {file} nicht öffnen";
+    let (catalog, problems) = I18n::from_owned([("de".to_string(), String::new(), catalog_text.to_string())], &["de"]);
+    assert!(problems.is_empty(), "{problems:?}");
+    let de = catalog.from_code("de").unwrap();
+    let shown = unprotect(brand_message(message_marked(&catalog, de, "VectorCraft couldn't open Old VectorCraft logo.pdf")));
+    assert_eq!(shown, "DRAWCraft konnte Old VectorCraft logo.pdf nicht öffnen");
+    for kept in ["Saved to C:\\Art\\VectorCraft\\poster.svg", "Renamed the layer \"VectorCraft\"", "Couldn't read /home/art/VectorCraft notes"] {
+        assert_eq!(message(Lang::EN, kept), kept);
+    }
+    assert_eq!(message(Lang::EN, "VectorCraft couldn't open poster.svg"), "DRAWCraft couldn't open poster.svg");
+}
+
 #[test]
 fn compensation_warning_translates_alone_and_in_an_open_summary() {
     let warning = vectorcraft_engine::cmd::colormgmt::CMYK_BPC_WARNING;

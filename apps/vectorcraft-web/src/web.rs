@@ -224,7 +224,7 @@ async fn run(host: Host, canvas: web_sys::HtmlCanvasElement, moving: Option<Movi
             }
         }
         (Err(e), None) => {
-            let error = format!("VectorCraft failed to start: {}", js_err(e));
+            let error = format!("{} failed to start: {}", i18n::PRODUCT_NAME, js_err(e));
             if let Some(bridge) = &bridge {
                 bridge.post_failed(&error);
             }

@@ -1913,10 +1913,12 @@ fn every_description_names_a_setting_and_fits_in_every_language() {
         for lang in crate::i18n::Lang::all() {
             let text = crate::i18n::tr(lang, sentence);
             let translated = crate::i18n::has(lang, sentence);
-            if lang != crate::i18n::Lang::EN && translated && text == *sentence {
+            // English text with the product's name, as the window shows it.
+            let english = crate::i18n::brand(sentence);
+            if lang != crate::i18n::Lang::EN && translated && text == english {
                 bad.push(format!("{}: the available translation for {sentence:?} was not used", lang.code()));
             }
-            if !translated && text != *sentence {
+            if !translated && text != english {
                 bad.push(format!("{}: missing {sentence:?} did not fall back to English", lang.code()));
             }
         }

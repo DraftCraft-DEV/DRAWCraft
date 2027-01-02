@@ -1027,13 +1027,13 @@ fn save_of_a_converted_or_recovered_document_asks_where_to_save() {
         asks(&mut app, "file.save");
         let request = picker.requests().pop().expect("a Save panel");
         assert_eq!(request.kind, PickKind::Save);
-        assert_eq!(request.file_name.as_deref(), Some("poster.vectorcraft"), "recovered: {recovered}");
+        assert_eq!(request.file_name.as_deref(), Some("poster.drawcraft"), "recovered: {recovered}");
         assert_eq!(request.directory, Some(PathBuf::from("/art")), "recovered: {recovered}");
-        picker.answer_saved("/art/poster 2.vectorcraft", None);
+        picker.answer_saved("/art/poster 2.drawcraft", None);
         settle(&mut app);
-        assert_eq!(picker.written(), ["/art/poster 2.vectorcraft"], "recovered: {recovered}: {}", app.ui.status);
+        assert_eq!(picker.written(), ["/art/poster 2.drawcraft"], "recovered: {recovered}: {}", app.ui.status);
         let st = app.session.active().unwrap();
-        assert_eq!(st.path.as_deref(), Some("/art/poster 2.vectorcraft"));
+        assert_eq!(st.path.as_deref(), Some("/art/poster 2.drawcraft"));
         assert!(!st.is_dirty() && !st.converted && !st.recovered, "recovered: {recovered}");
     }
 }
@@ -1164,6 +1164,6 @@ fn missing_fonts_says_why_the_folder_picked_wasnt_searched() {
     // PLAN: assumed Missing Fonts' `state` field and the line's text carry over (files-w11).
     assert_eq!(state(&app), Some(json!("failed")));
     let text = frame(&ctx, &mut app, vec![], &dialogs).into_iter().map(|(t, _)| t).collect::<Vec<_>>().join("\n");
-    assert!(text.contains("VectorCraft doesn't search other apps' or the system's folders"), "{text}");
+    assert!(text.contains("DRAWCraft doesn't search other apps' or the system's folders"), "{text}");
     assert!(!text.contains("Not found"), "the folder wasn't searched: {text}");
 }

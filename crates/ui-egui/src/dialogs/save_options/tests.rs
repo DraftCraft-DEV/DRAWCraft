@@ -116,8 +116,8 @@ fn a_formats_rows_and_routing() {
     assert_eq!((save_as(&mut app, "file.saveAs").as_deref(), dialog(&mut app).text("path")), (Some("svgOptions"), Some("art.svg")));
     // The save panel offers every save format, the document's own first.
     let labels: Vec<String> = picks.borrow()[0].filters.iter().map(|f| f.name.clone()).collect();
-    assert_eq!(labels, ["VectorCraft", "VectorCraft Template", "PDF", "SVG", "SVG Compressed", "PDF-compatible .ai", "EPS"]);
-    assert_eq!(picks.borrow()[0].file_name.as_deref(), Some("Untitled-1.vectorcraft"));
+    assert_eq!(labels, ["DRAWCraft", "DRAWCraft Template", "PDF", "SVG", "SVG Compressed", "PDF-compatible .ai", "EPS"]);
+    assert_eq!(picks.borrow()[0].file_name.as_deref(), Some("Untitled-1.drawcraft"));
     assert!(written.borrow().is_empty(), "nothing is written before OK");
     // The Font menu holds its entries' ids.
     set(&mut app, "outlineText", json!("true"));
@@ -276,11 +276,11 @@ fn legacy_ai_announces_its_note_grid_name_and_artboard_count() {
 
 #[test]
 fn save_a_copy_and_template_suggest_their_names() {
-    let (mut app, written, picks) = desktop("copy.vectorcraft");
+    let (mut app, written, picks) = desktop("copy.drawcraft");
     let folder = Folder::adopt(vectorcraft_testkit::temp_dir("save-template-dialog"));
     app.session.prefs.templates_folder = folder.to_string_lossy().into_owned();
     save_as(&mut app, "file.saveCopy");
-    assert_eq!(picks.borrow()[0].file_name.as_deref(), Some("Untitled-1 copy.vectorcraft"));
+    assert_eq!(picks.borrow()[0].file_name.as_deref(), Some("Untitled-1 copy.drawcraft"));
     assert_eq!(open_dialogs(&mut app), 0, "the native format has no options");
     assert!(vectorcraft_format::sniff(&written.borrow()[0].1));
     assert!(vectorcraft_format::pdf_content(&written.borrow()[0].1).is_some());
@@ -290,7 +290,7 @@ fn save_a_copy_and_template_suggest_their_names() {
     assert_eq!(pick.file_name.as_deref(), Some("Untitled-1 template.vctemplate"));
     assert_eq!(pick.directory.as_deref(), Some(folder.as_path()));
     let filters =
-        PickRequest::save("template").filter("VectorCraft Template", &["vctemplate"]).filter("PDF-compatible .ait template", &["ait"]).filters;
+        PickRequest::save("template").filter("DRAWCraft Template", &["vctemplate"]).filter("PDF-compatible .ait template", &["ait"]).filters;
     assert_eq!(pick.filters, filters);
     assert_eq!(written.borrow()[1].0, "copy.vctemplate", "the picked name, its extension replaced with the template's");
 }
@@ -358,7 +358,7 @@ fn web_save_as_names_the_file_and_picks_the_format() {
     let (mut app, written) = web();
     save_as(&mut app, "file.saveAs");
     let d = dialog(&mut app);
-    assert_eq!((d.text("path"), d.text("format")), (Some("Untitled-1.vectorcraft"), Some("vectorcraft")));
+    assert_eq!((d.text("path"), d.text("format")), (Some("Untitled-1.drawcraft"), Some("vectorcraft")));
     assert_eq!(heading(true, "file.saveAs", false, "vectorcraft"), "Save As");
     assert!(d.contains("version"));
     frame(&mut app);
@@ -573,13 +573,13 @@ fn a_suggested_name_in_another_format_is_checked_again() {
     let index = suggesting_figure_2(&mut app, &page);
     page_takes(&mut app, &page, "taken.svg", index);
     let taken = app.session.documents().iter().find(|st| st.path.as_deref() == Some("taken.svg")).unwrap().uid;
-    app.session.document_mut(taken).unwrap().path = Some("figure-2.vectorcraft".into());
+    app.session.document_mut(taken).unwrap().path = Some("figure-2.drawcraft".into());
     set(&mut app, "format", json!("vectorcraft"));
     frame(&mut app);
-    assert_eq!(dialog(&mut app).text("path"), Some("figure-2.vectorcraft"), "the name follows the format");
+    assert_eq!(dialog(&mut app).text("path"), Some("figure-2.drawcraft"), "the name follows the format");
     ok(&mut app);
     assert!(written.borrow().is_empty(), "nothing written under the taken name");
-    assert_eq!(dialog(&mut app).text("path"), Some("figure-3.vectorcraft"));
+    assert_eq!(dialog(&mut app).text("path"), Some("figure-3.drawcraft"));
 }
 
 /// A suggested name at the hosting page's length limit that a longer extension pushes past it is
@@ -604,7 +604,7 @@ fn a_suggested_name_a_longer_extension_pushes_past_the_limit_is_refitted() {
     assert!(written.borrow().is_empty(), "nothing written under a name the page would cut");
     let refitted = dialog(&mut app).text("path").unwrap().to_string();
     assert_eq!(refitted.chars().count(), 255);
-    assert!(refitted.ends_with("-2.vectorcraft"), "{refitted}");
+    assert!(refitted.ends_with("-2.drawcraft"), "{refitted}");
 }
 
 #[test]

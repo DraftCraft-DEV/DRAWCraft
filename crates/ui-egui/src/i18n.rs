@@ -414,14 +414,177 @@ pub fn colon(label: &str) -> String {
     format!("{label}{}", t(":"))
 }
 
-/// Translate an English UI string; unknown strings come back unchanged.
+/// The product's name as the interface shows it.
+///
+/// DRAWCraft keeps upstream VectorCraft's English source strings and translation catalogs as they
+/// are, so they keep merging cleanly, and swaps the name as text is looked up ([`brand`]).
+pub const PRODUCT_NAME: &str = "DRAWCraft";
+
+/// Upstream's name, as the source strings and catalogs write it.
+const UPSTREAM_NAME: &str = "VectorCraft";
+
+/// The About box's credits. They name upstream on purpose, so [`brand`] leaves them as written.
+pub const CREDITS: &str = "By Design Engineering Ventures {D.E.V.}, founded by SkryxDev and WithShalom Studios. Built on VectorCraft by the ArtCraft team. MIT OR Apache-2.0. Fonts: Source Sans 3, Inter, JetBrains Mono (OFL). Icons: Lucide (ISC) + VectorCraft.";
+
+/// Strings that name upstream on purpose, shown as written: the credits, upstream's own page, and Save
+/// Options' version choices, which name the upstream VectorCraft releases that read a file.
+const NAMES_UPSTREAM: &[&str] = &[CREDITS, "VectorCraft on getartcraft.com", "VectorCraft {release} and later (version {n})"];
+
+/// Most distinct strings [`brand`] keeps a renamed copy of; past it, strings show as they are.
+const MAX_BRANDED: usize = 4096;
+
+/// How strictly a mention of upstream's name must stand alone to be renamed.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Rule {
+    /// English and names: any letter, digit, `-`, `_`, `.`, `/` or `\` next to it makes it part of a
+    /// longer name (`VectorCraft-logo.svg`, `MyVectorCraft`), which stays as written.
+    Strict,
+    /// Catalog text whose English source names the product: languages join the name to suffixes,
+    /// particles and hyphens ("VectorCraft-Hilfe", "VectorCraft를", "VectorCrafts"), so only a path
+    /// character (`_`, `/`, `\`, or `.` before a letter or digit) keeps it as written.
+    Catalog,
+}
+
+/// `s` with each whole-word mention of upstream's name replaced by [`PRODUCT_NAME`]; `s` itself
+/// when it has none. "Whole word" leaves names inside file names alone (`VectorCraft-logo.svg`,
+/// `VectorCraft.svg`). Renamed copies are made once per distinct string and kept for the life of
+/// the process (the interface asks for the same labels every frame), up to [`MAX_BRANDED`].
+pub fn brand(s: &str) -> &str {
+    if NAMES_UPSTREAM.contains(&s) { s } else { cached(s, Rule::Strict) }
+}
+
+/// [`brand`] under `rule`, through the cache.
+fn cached(s: &str, rule: Rule) -> &str {
+    if !s.contains(UPSTREAM_NAME) {
+        return s;
+    }
+    type Cache = std::collections::HashMap<(Rule, String), &'static str>;
+    static CACHE: std::sync::Mutex<Option<Cache>> = std::sync::Mutex::new(None);
+    let mut cache = CACHE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let map = cache.get_or_insert_with(Default::default);
+    if let Some(done) = map.get(&(rule, s.to_string())) {
+        return done;
+    }
+    let renamed = rename(s, rule);
+    if renamed == s || map.len() >= MAX_BRANDED {
+        return s;
+    }
+    let leaked: &'static str = Box::leak(renamed.into_boxed_str());
+    map.insert((rule, s.to_string()), leaked);
+    leaked
+}
+
+/// Does `s`, English text, name the product as a whole word?
+fn names_product(s: &str) -> bool {
+    s.contains(UPSTREAM_NAME) && rename(s, Rule::Strict) != s
+}
+
+/// The whole-word replacement behind [`brand`].
+fn rename(s: &str, rule: Rule) -> String {
+    let path_char = |c: char| matches!(c, '_' | '/' | '\\');
+    let part_of_name = |c: char| match rule {
+        Rule::Strict => c.is_alphanumeric() || c == '-' || path_char(c),
+        Rule::Catalog => path_char(c),
+    };
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(at) = rest.find(UPSTREAM_NAME) {
+        let (before, from) = rest.split_at(at);
+        let after = from.get(UPSTREAM_NAME.len()..).unwrap_or_default();
+        out.push_str(before);
+        let prev = out.chars().next_back();
+        // A full stop after the name ends a sentence ("…by VectorCraft."), unless a file
+        // extension follows it ("VectorCraft.svg").
+        let next_is_name = match after.chars().next() {
+            Some('.') => after.chars().nth(1).is_some_and(char::is_alphanumeric),
+            Some(c) => part_of_name(c),
+            None => false,
+        };
+        let prev_is_name = prev.is_some_and(|c| part_of_name(c) || (rule == Rule::Strict && c == '.'));
+        out.push_str(if prev_is_name || next_is_name { UPSTREAM_NAME } else { PRODUCT_NAME });
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// A finished status or error message with the product's name. A message carries user data (file
+/// names and paths, quoted object names, script text) that must stay as written. In a translation the
+/// catalog shows which parts are placeholder values, and those are marked before this runs
+/// ([`protect`]); English has no catalog, so a mention is kept
+/// when it is inside quotes (`"…"`, `“…”`, `` `…` ``), touches an ASCII letter or digit or a path
+/// character, is part of a file name (`….ext`), or follows a path separator in the same field (up
+/// to the last `: `); a hyphen or a non-ASCII letter next to it (a translation's suffix) still renames it.
+/// An unquoted English file name with spaces around the name (`Old VectorCraft logo.pdf`) reads like a
+/// sentence and is renamed: only quotes or a path tell them apart.
+fn brand_message(s: String) -> String {
+    if !s.contains(UPSTREAM_NAME) {
+        return s;
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut at = 0;
+    while let Some(found) = s[at..].find(UPSTREAM_NAME) {
+        let start = at + found;
+        let end = start + UPSTREAM_NAME.len();
+        out.push_str(&s[at..start]);
+        out.push_str(if message_keeps(&s, start, end) { UPSTREAM_NAME } else { PRODUCT_NAME });
+        at = end;
+    }
+    out.push_str(&s[at..]);
+    out
+}
+
+/// Whether the mention at `start..end` of the message `s` is user data ([`brand_message`]).
+fn message_keeps(s: &str, start: usize, end: usize) -> bool {
+    let (before, after) = (&s[..start], &s[end..]);
+    let line = before.rsplit('\n').next().unwrap_or_default();
+    let ascii_or_path = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '/' | '\\');
+    if line.chars().next_back().is_some_and(|c| ascii_or_path(c) || c == '.') {
+        return true;
+    }
+    let mut next = after.chars();
+    match next.next() {
+        Some('.') if next.next().is_some_and(|c| c.is_ascii_alphanumeric()) => return true,
+        Some(c) if ascii_or_path(c) => return true,
+        _ => {}
+    }
+    // Inside quotes: an odd number of straight quotes or backticks before it on the line, or an
+    // opening curly quote not yet closed.
+    let curly_open = match (line.rfind('“'), line.rfind('”')) {
+        (Some(open), Some(close)) => open > close,
+        (Some(_), None) => true,
+        _ => false,
+    };
+    if curly_open || line.matches('"').count() % 2 == 1 || line.matches('`').count() % 2 == 1 {
+        return true;
+    }
+    // Part of a file name: the rest of its word ends in an extension.
+    let word_end = after.find(char::is_whitespace).unwrap_or(after.len());
+    let word = after[..word_end].trim_end_matches([',', ';', ')', '!', '?', ':']);
+    if word.rsplit_once('.').is_some_and(|(_, ext)| !ext.is_empty() && ext.len() <= 5 && ext.chars().all(|c| c.is_ascii_alphanumeric())) {
+        return true;
+    }
+    // Inside a path: a separator earlier in the same field.
+    let field = line.rsplit(": ").next().unwrap_or(line);
+    field.contains('/') || field.contains('\\')
+}
+
+/// `shown`, the text of the English `source`, with the product's name. Only text whose source names
+/// the product as a whole word is renamed, so a source that names a file keeps it in every language;
+/// sources that name upstream on purpose ([`NAMES_UPSTREAM`]) stay as translated.
+fn branded<'a>(source: &str, shown: &'a str) -> &'a str {
+    if NAMES_UPSTREAM.contains(&source) || !names_product(source) { shown } else { cached(shown, Rule::Catalog) }
+}
+
+/// Translate an English UI string; unknown strings come back unchanged (both with the product's
+/// name, [`brand`]).
 pub fn tr(lang: Lang, s: &str) -> &str {
-    i18n().t(lang, s)
+    branded(s, i18n().t(lang, s))
 }
 
 /// Like [`tr`], for an English string that needs a disambiguating `context`.
 pub fn tr_ctx<'a>(lang: Lang, context: &str, s: &'a str) -> &'a str {
-    i18n().tc(lang, context, s)
+    branded(s, i18n().tc(lang, context, s))
 }
 
 /// The translation of `s` in `lang`'s `context` rows alone, or `None` when it has no such row.
@@ -437,7 +600,7 @@ pub fn t_name<'a>(context: &str, name: &'a str) -> &'a str {
 
 /// A string keyed by its command id, falling back to the translation of the English `label`.
 pub fn tr_id<'a>(lang: Lang, id: &str, label: &'a str) -> &'a str {
-    i18n().tid(lang, id, label)
+    branded(label, i18n().tid(lang, id, label))
 }
 
 /// [`tr_id`] in the current language.
@@ -481,7 +644,8 @@ pub fn fmt(template: &str, args: &[(&str, &str)]) -> String {
 /// A plural-aware message: `one`/`other` are the English forms (with `{n}` where the count goes).
 /// The count is written in plain digits.
 pub fn trn(lang: Lang, n: u64, one: &str, other: &str) -> String {
-    i18n().trn_plain(lang, n, one, other)
+    let text = i18n().trn_plain(lang, n, one, other);
+    if names_product(one) || names_product(other) { rename(&text, Rule::Catalog) } else { text }
 }
 
 /// An entry of a list that mixes interface labels with names (user, file or system data) as
@@ -521,10 +685,30 @@ pub fn numbered_label(lang: Lang, s: &str) -> Cow<'_, str> {
 /// `[x, y] (two numbers)`, or when it fits a template that starts with `[` and an index of digits,
 /// such as an effect's refusal ``[0] `id`: {why}``.
 pub fn message(lang: Lang, s: &str) -> String {
-    message_in(i18n(), lang, s)
+    unprotect(brand_message(message_marked(i18n(), lang, s)))
 }
 
+/// Upstream's name inside a placeholder's value (a file, path or object name), marked so
+/// [`brand_message`] leaves it as written: a word joiner splits it until [`unprotect`] joins it again.
+const PROTECTED_NAME: &str = "Vector\u{2060}Craft";
+
+/// `value`, a placeholder's value kept as written, with upstream's name marked as user data.
+fn protect(value: Option<String>) -> Option<String> {
+    value.map(|v| if v.contains(UPSTREAM_NAME) { v.replace(UPSTREAM_NAME, PROTECTED_NAME) } else { v })
+}
+
+/// `s` with the names [`protect`] marked as written again.
+fn unprotect(s: String) -> String {
+    if s.contains(PROTECTED_NAME) { s.replace(PROTECTED_NAME, UPSTREAM_NAME) } else { s }
+}
+
+#[cfg(test)]
 fn message_in(catalog: &I18n, lang: Lang, s: &str) -> String {
+    unprotect(message_marked(catalog, lang, s))
+}
+
+/// [`message_in`], with upstream's name in the placeholder values it keeps as written marked ([`protect`]).
+fn message_marked(catalog: &I18n, lang: Lang, s: &str) -> String {
     if let Some(shown) = script_file_message(lang, s) {
         return shown;
     }
@@ -533,48 +717,52 @@ fn message_in(catalog: &I18n, lang: Lang, s: &str) -> String {
         return i18n().message_exact(lang, s).unwrap_or_else(|| tr(lang, s).to_string());
     }
     // The hook sees only values that are not between quotes; a quoted value stays as written.
-    catalog.message_with(lang, s, &|m, key, value| match key {
-        "kinds" => left_out_kinds(lang, s, m.captures),
-        "_1" if matches!(
-            m.english,
-            "Saved to User Defined: {_1}"
-                | "{_1}: not saved, so not closed"
-                | "the preset {_1} is not a grid of that type"
-                | "Imported {what}: {_1}"
-                | "Saving {_1}"
-                | "Saving recovery data for {_1}"
-                | "Exporting {_1}"
-                | "Placing {_1}"
-                | "Packaging {_1}"
-                | "Installed plug-in {_1}"
-                | "the font {_1} is not available"
-                | "The printer {_1} is no longer installed: the script's print jobs were not sent"
-                | "the dialog has no control named {_1}"
-                | "the palette has no control named {_1}"
-        ) =>
-        {
-            Some(value.to_string())
-        }
-        "_1" | "_2" => liquify_skip_values(lang, s, m.captures).map(|(tool, kinds)| if key == "_1" { tool } else { kinds }),
-        "path" | "what"
-            if m.english.starts_with("Exported {path}") || m.english.starts_with("Exported {what}") || m.english == "Downloaded {what}" =>
-        {
-            // An export reports either a file path or the number of files written.
-            (!value.strip_suffix(" files").is_some_and(|count| count.parse::<usize>().is_ok())).then(|| value.to_string())
-        }
-        "e" | "error" | "why" => script_file_message(lang, value),
-        "file" | "folder" | "fonts" | "ident" | "name" | "names" | "path" | "script" | "specifier" | "title" | "workspace" => Some(value.to_string()),
-        "from" if m.english == "no preset named {from}" => Some(value.to_string()),
-        "new" if m.english == "{what} named {new} already exists" => Some(value.to_string()),
-        "paths" if m.english == "{e} (these files stay written: {paths})" => Some(value.to_string()),
-        "value" if m.english == "script file is not UTF-8 text: {value}" => Some(value.to_string()),
-        "to" if value != "the default printer"
-            && matches!(m.english, "Sent “{title}” to {to}" | "Sent “{title}” to {to}. The spooler replied: {note}") =>
-        {
-            Some(value.to_string())
-        }
-        "to" => Some(i18n().message_exact(lang, value).unwrap_or_else(|| value.to_string())),
-        _ => None,
+    catalog.message_with(lang, s, &|m, key, value| {
+        protect(match key {
+            "kinds" => left_out_kinds(lang, s, m.captures),
+            "_1" if matches!(
+                m.english,
+                "Saved to User Defined: {_1}"
+                    | "{_1}: not saved, so not closed"
+                    | "the preset {_1} is not a grid of that type"
+                    | "Imported {what}: {_1}"
+                    | "Saving {_1}"
+                    | "Saving recovery data for {_1}"
+                    | "Exporting {_1}"
+                    | "Placing {_1}"
+                    | "Packaging {_1}"
+                    | "Installed plug-in {_1}"
+                    | "the font {_1} is not available"
+                    | "The printer {_1} is no longer installed: the script's print jobs were not sent"
+                    | "the dialog has no control named {_1}"
+                    | "the palette has no control named {_1}"
+            ) =>
+            {
+                Some(value.to_string())
+            }
+            "_1" | "_2" => liquify_skip_values(lang, s, m.captures).map(|(tool, kinds)| if key == "_1" { tool } else { kinds }),
+            "path" | "what"
+                if m.english.starts_with("Exported {path}") || m.english.starts_with("Exported {what}") || m.english == "Downloaded {what}" =>
+            {
+                // An export reports either a file path or the number of files written.
+                (!value.strip_suffix(" files").is_some_and(|count| count.parse::<usize>().is_ok())).then(|| value.to_string())
+            }
+            "e" | "error" | "why" => script_file_message(lang, value),
+            "file" | "folder" | "fonts" | "ident" | "name" | "names" | "path" | "script" | "specifier" | "title" | "workspace" => {
+                Some(value.to_string())
+            }
+            "from" if m.english == "no preset named {from}" => Some(value.to_string()),
+            "new" if m.english == "{what} named {new} already exists" => Some(value.to_string()),
+            "paths" if m.english == "{e} (these files stay written: {paths})" => Some(value.to_string()),
+            "value" if m.english == "script file is not UTF-8 text: {value}" => Some(value.to_string()),
+            "to" if value != "the default printer"
+                && matches!(m.english, "Sent “{title}” to {to}" | "Sent “{title}” to {to}. The spooler replied: {note}") =>
+            {
+                Some(value.to_string())
+            }
+            "to" => Some(i18n().message_exact(lang, value).unwrap_or_else(|| value.to_string())),
+            _ => None,
+        })
     })
 }
 

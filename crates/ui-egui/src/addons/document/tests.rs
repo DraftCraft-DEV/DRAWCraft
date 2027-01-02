@@ -45,11 +45,11 @@ fn files(dir: &PathBuf) -> Vec<String> {
 fn save_a_timestamped_copy_writes_beside_the_document() {
     let dir = folder("beside");
     let mut app = app();
-    app.run("document.save", json!({"path": dir.join("card.vectorcraft")})).unwrap();
+    app.run("document.save", json!({"path": dir.join("card.drawcraft")})).unwrap();
     click(&mut app, "Save a Timestamped Copy");
     let names = files(&dir);
     assert_eq!(names.len(), 2, "{names:?}");
-    assert!(names.iter().any(|n| n.starts_with("card_20") && n.ends_with(".vectorcraft")), "{names:?}");
+    assert!(names.iter().any(|n| n.starts_with("card_20") && n.ends_with(".drawcraft")), "{names:?}");
     assert!(app.ui.status.starts_with("Saved "), "{}", app.ui.status);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -227,8 +227,8 @@ fn batch_trace_folder_asks_for_both_folders() {
     assert!(asked_for_folder(&picker));
     picker.answer(&[out.to_str().unwrap()]);
     poll(&mut app, &ctx);
-    assert!(out.join("a.vectorcraft").exists(), "{}", app.ui.status);
-    assert!(!out.join("b.vectorcraft").exists());
+    assert!(out.join("a.drawcraft").exists(), "{}", app.ui.status);
+    assert!(!out.join("b.drawcraft").exists());
     assert!(app.session.documents().is_empty(), "the images' documents are closed");
     let asked = picker.requests().len();
     let r = app.run(BATCH_TRACE, json!({})).unwrap();

@@ -72,6 +72,17 @@ pub use craft_vectorcraft_format::{
 };
 use stream::Out;
 
+/// The extension DRAWCraft saves native files under: upstream's former name, which every VectorCraft
+/// still opens. The `format` header stays [`EXTENSION`], so this crate reads them as current files
+/// ([`FileInfo::is_old`] is false). Upstream VectorCraft's app still treats any file *named*
+/// `.drawcraft` as converted, and offers to save it as `.vectorcraft`; its contents open complete.
+pub const SAVE_EXTENSION: &str = LEGACY_EXTENSION;
+
+/// The product named after upstream's name and version in each file's `generator`
+/// ("VectorCraft 0.27.0 (DRAWCraft)"). Upstream's name and version stay first because readers parse
+/// them (`vectorcraft_doc::twist::written_clockwise`).
+pub const PRODUCT: &str = "DRAWCraft";
+
 /// The first version whose files keep placed documents, Color Halftone's Max Radius in pixels and
 /// Twist angles as they are. A save for an older version writes placed documents as the art they
 /// show, the radius in points and Twist angles negated back, as apps of those versions read them.
@@ -421,7 +432,7 @@ pub fn save_to(doc: &Document, o: &SaveOptions, w: impl Write) -> Result<(), For
     let profiles: BTreeMap<&str, Image> = o.profiles.iter().map(|(name, icc)| (name.as_str(), out_blobs.image(ICC_MIME, icc, false))).collect();
     let pdf = o.pdf.as_deref().map(|p| out_blobs.image("application/pdf", p, false));
     let mut out = if o.compress { Out::Gz(Box::new(Gz::new(w).map_err(encode_err)?)) } else { Out::Plain(w) };
-    let generator = format!("VectorCraft {}", env!("CARGO_PKG_VERSION"));
+    let generator = format!("VectorCraft {} ({PRODUCT})", env!("CARGO_PKG_VERSION"));
     let preview = o.preview.as_deref().map(|png| Image::inline("image/png", png));
     let header = FileHeader {
         version: o.version,
@@ -1545,7 +1556,7 @@ mod tests {
                     let mut file = craft_vectorcraft_format::File::new(Written(&b));
                     file.format = if version < 3 { LEGACY_EXTENSION } else { EXTENSION }.into();
                     file.version = version;
-                    file.generator = Some(format!("VectorCraft {}", env!("CARGO_PKG_VERSION")));
+                    file.generator = Some(format!("VectorCraft {} ({PRODUCT})", env!("CARGO_PKG_VERSION")));
                     file.preview = o.preview.as_deref().map(|p| Image::inline("image/png", p));
                     // The images come first in the data after the JSON, then the profiles and the PDF.
                     let mut tail = file.tail();

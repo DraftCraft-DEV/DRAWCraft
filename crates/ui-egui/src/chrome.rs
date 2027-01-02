@@ -139,7 +139,7 @@ fn trailing(ui: &mut Ui, app: &mut VectorcraftApp) {
 }
 
 fn caption_title() -> &'static str {
-    if crate::os_window::stable_services_allowed() { tl!("VectorCraft") } else { crate::os_window::name() }
+    if crate::os_window::stable_services_allowed() { tl!("VectorCraft") } else { crate::os_window::display_name() }
 }
 
 /// The raw title-bar values beyond the shell's layout and routed command state.
@@ -209,7 +209,7 @@ pub fn app_bar(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut VectorcraftApp) {
 /// document open; in Safe Mode, followed by "(Safe Mode)". The app name is the build's own
 /// ([`crate::os_window::name`]): a nightly's window is not the stable app's.
 pub fn window_title(app: &VectorcraftApp) -> String {
-    window_title_named(app, crate::os_window::name())
+    window_title_named(app, crate::os_window::display_name())
 }
 
 /// [`window_title`] with the app name given, so both channels' titles can be read in one build.

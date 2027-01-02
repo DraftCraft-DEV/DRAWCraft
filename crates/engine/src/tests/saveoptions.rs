@@ -36,10 +36,10 @@ fn bytes_of(v: &Value) -> Vec<u8> {
 fn three_artboards_give_four_files() {
     let dir = Folder::new("separate");
     let mut s = three_boards();
-    let path = dir.file("Poster.vectorcraft");
+    let path = dir.file("Poster.drawcraft");
     let r = s.execute("document.save", &json!({"path": path, "separateArtboards": true})).unwrap();
     let files: Vec<&str> = r["files"].as_array().unwrap().iter().map(|f| f.as_str().unwrap()).collect();
-    assert_eq!(files, [path.clone(), dir.file("Poster-A.vectorcraft"), dir.file("Poster-B.vectorcraft"), dir.file("Poster-C.vectorcraft")]);
+    assert_eq!(files, [path.clone(), dir.file("Poster-A.drawcraft"), dir.file("Poster-B.drawcraft"), dir.file("Poster-C.drawcraft")]);
     // The master file has everything; each artboard's file that artboard and its art.
     let master = vectorcraft_format::load(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!((master.artboards.len(), objects(&master)), (3, 3));
@@ -58,7 +58,7 @@ fn three_artboards_give_four_files() {
     // No path: the bytes of every file.
     let r = s.execute("file.saveCopy", &json!({"separateArtboards": true})).unwrap();
     let names: Vec<&str> = r["files"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["Poster copy.vectorcraft", "Poster copy-A.vectorcraft", "Poster copy-B.vectorcraft", "Poster copy-C.vectorcraft"]);
+    assert_eq!(names, ["Poster copy.drawcraft", "Poster copy-A.drawcraft", "Poster copy-B.drawcraft", "Poster copy-C.drawcraft"]);
     assert!(vectorcraft_format::sniff(&bytes_of(&r["files"][3]["dataBase64"])));
 }
 

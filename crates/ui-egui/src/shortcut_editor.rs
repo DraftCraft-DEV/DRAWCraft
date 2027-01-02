@@ -2471,7 +2471,8 @@ mod tests {
         });
         let titles: Vec<&str> = sections.iter().map(|s| s.title.as_str()).collect();
         assert_eq!(titles[0], "Tools");
-        assert_eq!(titles[1..], tops.iter().map(String::as_str).collect::<Vec<_>>()[..], "one section per top-level menu");
+        // Titles are shown text: the app menu carries the product's name.
+        assert_eq!(titles[1..], tops.iter().map(|t| crate::i18n::brand(t)).collect::<Vec<_>>()[..], "one section per top-level menu");
         for menu in ["File", "Edit", "Object", "Type", "Select", "Effect", "View", "Window", "Help"] {
             assert!(titles.contains(&menu), "no {menu} section: {titles:?}");
         }

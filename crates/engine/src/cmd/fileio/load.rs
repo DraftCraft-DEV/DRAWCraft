@@ -823,7 +823,9 @@ pub fn load_with(name: &str, bytes: &[u8], opts: &LoadOptions) -> Result<Loaded>
             warnings.extend(vectorcraft_text::FontDb::global().bind_document_file_fonts(&mut d));
             native_pdf_compatible = Some(info.pdf_compatible);
             native_has_preview = info.has_preview;
-            converted = info.is_old() || super::extension(name) == vectorcraft_format::LEGACY_EXTENSION;
+            // DRAWCraft saves under the `.drawcraft` name, so the name alone doesn't make a file old:
+            // its version or its `"format": "drawcraft"` header does (`FileInfo::is_old`).
+            converted = info.is_old();
             (d, warnings, false)
         }
         "svg" | "svgz" => {

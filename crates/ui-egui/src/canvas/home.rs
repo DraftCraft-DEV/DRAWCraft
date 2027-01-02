@@ -40,9 +40,10 @@ pub(super) fn home(app: &mut VectorcraftApp, ui: &mut Ui, rect: egui::Rect) {
     // The card shows an upright page, as Letter's does; the dialog it opens sets the size.
     templates.push(Template::new(NEW_DIALOG_CARD, tl!("More Settings"), tl!("Custom size and units")).page(612.0, 792.0));
     let mut links = vec![];
-    let discord = crate::credits::discord_url(app);
-    if !discord.is_empty() {
-        links.push(StartLink::url(tl!("Join our Discord"), Some(IconId::new("message-circle")), discord).primary());
+    // DRAWCraft: its repository in the place upstream gives its community Discord.
+    let github = crate::credits::github_url(app);
+    if !github.is_empty() {
+        links.push(StartLink::url(tl!("VectorCraft on GitHub"), Some(IconId::new("git-branch")), github).primary());
     }
     let mut pressed = None;
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Min)));

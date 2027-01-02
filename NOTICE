@@ -1,11 +1,41 @@
+DRAWCraft™
+Copyright (c) 2026 Design Engineering Ventures {D.E.V.} (founded by SkryxDev and WithShalom
+Studios) and the DRAWCraft contributors. DRAWCraft is a fork of VectorCraft, under the same licences.
+The DRAWCraft app icon and logo (assets/app-icon/vectorcraft.svg, vectorcraft-small.svg and the files
+derived from them, docs/images/drawcraft-logo*.svg, and packaging/knight-icon.mjs and
+packaging/drawcraft-logo.mjs, which draw them) were created by WithShalom Studios. Copyright (c) 2026
+Design Engineering Ventures: WithShalom Studios transferred the copyright in them on 29 December
+2026 to DraftCraft Engineering Ventures (renamed Design Engineering Ventures on 29 December 2026).
+Record: docs/brand/copyright-transfer.md in https://github.com/DraftCraft-DEV/DraftCraft. They
+are DRAWCraft marks under the brand terms in assets/app-icon/LICENSE.txt, not under the licences below.
+assets/app-icon/vectorcraft-nightly* are upstream VectorCraft's.
+
+DRAWCraft™, the DRAWCraft logo and the DRAWCraft app icon are claimed trademarks (not registered) of
+Design Engineering Ventures, claimed from 29 December 2026. WithShalom Studios created them and
+first used them in public on 28 October 2026 at 17:20 −0700 (29 October 2026, 00:20 UTC), in
+withshalom/drawcraft, now https://github.com/DraftCraft-DEV/DRAWCraft: commit ad599fce7e, tagged
+withshalom-first-use-2026-10-29. The record is docs/brand/drawcraft-claim.md in
+https://github.com/DraftCraft-DEV/DraftCraft.
+The marks are not covered by the licences below, which cover the code: the code may be forked and
+redistributed, but a modified version should not be presented as DRAWCraft. Copies of the icon and
+logo published in October 2026 under MIT OR Apache-2.0 keep that copyright licence as artwork, with
+no trademark rights (Apache-2.0, section 6).
+The D.E.V. family's marks and their terms: https://github.com/DraftCraft-DEV/DraftCraft/blob/main/TRADEMARKS.md
+Design Engineering Ventures was called DraftCraft Engineering Ventures until 29 December 2026:
+https://github.com/DraftCraft-DEV/DraftCraft/blob/main/docs/brand/rebrand-2026-12-29.md
+
+VectorCraft and ArtCraft are the ArtCraft Team's names. VectorCraft was called DrawCraft from
+30 September to 1 October 2026, then renamed itself VectorCraft and dropped that name. Its old files
+keep the .drawcraft extension, which is why DRAWCraft and VectorCraft share it as a legacy file name.
+
 VectorCraft
 Copyright (c) 2026 ArtCraft Team and the VectorCraft contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
 
-The ArtCraft name, wordmark and logos in docs/brand/ are trademarks of the ArtCraft Team. They are
-not open source and are not covered by the license above; their terms are in
-docs/brand/LICENSE-brand.txt.
+The ArtCraft name, wordmark and logos are trademarks of the ArtCraft Team. They are not open source
+and are not covered by the license above; their terms are in docs/brand/LICENSE-brand.txt, which
+requires a fork to remove them. DRAWCraft carries none of them.
 
 Third-party material
 

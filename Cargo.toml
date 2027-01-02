@@ -25,6 +25,8 @@ craft-doc = { git = "https://github.com/storytold/craft-libs", rev = "98f178f25f
 # Native Affinity documents (craft-libs#914).
 craft-affinity = { git = "https://github.com/storytold/craft-libs", rev = "98f178f25fc331ed06c91f17f8c5dab3624b22d8" }
 # Bounded CDR (v1-v27) and CMX (32-bit) reader (craft-libs#778).
+# DRAWCraft: .cdr support is pinned on its own (owner, 2026-12-28), separate from the shared craft-libs rev
+# above and below, and DraftCraft uses the same rev. Move it only on purpose, in its own PR; see UPSTREAM.md.
 craft-cdr = { git = "https://github.com/storytold/craft-libs", rev = "98f178f25fc331ed06c91f17f8c5dab3624b22d8" }
 # SVG parsing, limits, SVGZ and writer (craft-libs#778).
 craft-svg = { git = "https://github.com/storytold/craft-libs", rev = "98f178f25fc331ed06c91f17f8c5dab3624b22d8", features = ["tree"] }
