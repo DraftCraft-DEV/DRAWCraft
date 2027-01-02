@@ -30,7 +30,7 @@ fn thrown(s: &mut Session, statement: &str) -> String {
 #[test]
 fn each_member_has_its_value() {
     let mut s = Session::new();
-    let version = env!("CARGO_PKG_VERSION");
+    let version = vectorcraft_doc::UPSTREAM_VERSION;
     let os = if cfg!(target_arch = "wasm32") {
         "Web"
     } else if cfg!(windows) {
@@ -45,7 +45,7 @@ fn each_member_has_its_value() {
         "Unix"
     };
     for (expr, want) in [
-        ("$.about()", json!(format!("VectorCraft script engine {version}"))),
+        ("$.about()", json!(format!("VectorCraft script engine {version} (DRAWCraft {})", env!("CARGO_PKG_VERSION")))),
         ("$.appEncoding", json!("UTF-8")),
         ("$.build", json!(version)),
         ("$.buildDate", json!(null)),

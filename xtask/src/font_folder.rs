@@ -4,7 +4,7 @@
 //! license beside it as `.txt` (the craft-fonts-build `Embed::serve` that build.rs uses), and the
 //! `assets/fonts` files that `crates/text/build/font_folder.rs` lists in `bundled/`. The program
 //! reads the folder from `fonts` beside the executable, `Contents/Resources/fonts` in a macOS bundle
-//! or `share/vectorcraft/fonts` beside `bin` (`crates/text/src/font_folder.rs`).
+//! or `share/drawcraft/fonts` beside `bin` (`crates/text/src/font_folder.rs`).
 //!
 //! Without `CRAFT_FONTS_DIR` the folder holds only the `assets/fonts` files. `CRAFT_FONTS_REQUIRED=1`
 //! makes a missing `CRAFT_FONTS_DIR` or a checkout that can't be read an error, as in build.rs.
@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 #[path = "../../crates/text/build/font_folder.rs"]
 mod list;
 
-pub use list::EMBED_VAR;
+pub use list::{EMBED_VAR, upstream_name};
 
 /// The command: `<dest>` is the folder to write, and each `<program>` a program built for it.
 pub fn run(root: &Path, args: &[&str]) -> Result<(), String> {
@@ -101,7 +101,7 @@ fn check_program(program: &Path, folder_id: &str, packaged: bool) -> Result<(), 
     let path = program.display();
     let ids = File::open(program).and_then(|file| program_ids(file, 1024 * 1024)).map_err(|e| format!("{path}: {e}"))?;
     if ids.is_empty() {
-        return Err(format!("{path} has no font folder id (built before the font folder, or not a VectorCraft program)"));
+        return Err(format!("{path} has no font folder id (built before the font folder, or not a DRAWCraft program)"));
     }
     for (id, has_tag) in ids {
         if id == list::EMBEDDED_ID {
@@ -292,7 +292,7 @@ mod tests {
     fn only_programs_built_for_the_folder_allow_its_files_to_be_installed() {
         let base = tempfile::tempdir().unwrap();
         let dest = base.path().join("fonts");
-        let program = base.path().join("vectorcraft");
+        let program = base.path().join("drawcraft");
         let marker = list::ID_MARKER;
         let reference = base.path().join("reference");
         write(&root(), None, &reference, &[], Some(false), false).unwrap();
@@ -327,12 +327,12 @@ mod tests {
         let root = root();
         let base = tempfile::tempdir().unwrap();
         let dest = base.path().join("fonts");
-        let program = base.path().join("vectorcraft");
+        let program = base.path().join("drawcraft");
         let id = reference_id(&root, base.path());
         let marked_id = format!("{}{id}", list::ID_MARKER);
         std::fs::write(&program, &marked_id).unwrap();
         let error = write(&root, None, &dest, &[&program], Some(false), true).unwrap_err();
-        assert!(error.contains(program.to_str().unwrap()) && error.contains("VECTORCRAFT_PACKAGED=1"), "{error}");
+        assert!(error.contains(program.to_str().unwrap()) && error.contains("DRAWCRAFT_PACKAGED=1"), "{error}");
         assert!(std::fs::read_dir(&dest).unwrap().next().is_none());
         write(&root, None, &dest, &[&program], Some(false), false).unwrap();
 
@@ -340,7 +340,7 @@ mod tests {
         std::fs::write(&program, format!("{marked_id}:{tag}\0{marked_id}")).unwrap();
         let mixed_dest = base.path().join("mixed");
         let error = write(&root, None, &mixed_dest, &[&program], Some(false), true).unwrap_err();
-        assert!(error.contains("VECTORCRAFT_PACKAGED=1"), "{error}");
+        assert!(error.contains("DRAWCRAFT_PACKAGED=1"), "{error}");
         assert!(std::fs::read_dir(&mixed_dest).unwrap().next().is_none());
     }
 
@@ -349,7 +349,7 @@ mod tests {
         let root = root();
         let base = tempfile::tempdir().unwrap();
         let dest = base.path().join("fonts");
-        let program = base.path().join("vectorcraft");
+        let program = base.path().join("drawcraft");
         let id = reference_id(&root, base.path());
         std::fs::write(&program, format!("{}{id}:{}", list::ID_MARKER, list::PACKAGED_ID_TAG)).unwrap();
         write(&root, None, &dest, &[&program], Some(false), true).unwrap();

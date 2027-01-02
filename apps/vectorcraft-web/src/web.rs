@@ -20,7 +20,7 @@ use vectorcraft_ui_egui::i18n;
 use vectorcraft_ui_egui::place::{DropTarget, PlaceArrival, PlaceInbox};
 use vectorcraft_ui_egui::print::{PrintJob, PrintService, Printer};
 use vectorcraft_ui_egui::sysclip::PasteOrigin;
-use vectorcraft_ui_egui::{Services, VectorcraftApp};
+use vectorcraft_ui_egui::{Services, VectorcraftApp, os_window};
 use wasm_bindgen::JsCast as _;
 
 use crate::file_drops::{DragPosition, DropBatch, FileDrops};
@@ -181,7 +181,7 @@ async fn run(host: Host, canvas: web_sys::HtmlCanvasElement, moving: Option<Movi
                     if host.bridge.is_some() { files.page_saves(page_save) } else { files }
                 };
                 // The web saves no preferences: the host keeps its default in-memory sections.
-                craft::host::Host::builder(AppInfo { id: "vectorcraft", name: "VectorCraft", version: env!("CARGO_PKG_VERSION") })
+                craft::host::Host::builder(AppInfo { id: os_window::SETTINGS_APP_ID, name: os_window::APP_NAME, version: env!("CARGO_PKG_VERSION") })
                     // PLAN: assumed `vectorcraft_ui_egui::i18n::shared() -> Arc<I18n>`
                     .i18n(i18n::shared())
                     .jobs(Arc::new(InlineJobs))
@@ -248,7 +248,7 @@ fn web_options() -> eframe::WebOptions {
     options
 }
 
-/// Tell the UI the browser's languages (`?lang=es` in the address first, as `VECTORCRAFT_LOCALE`
+/// Tell the UI the browser's languages (`?lang=es` in the address first, as `DRAWCRAFT_LOCALE`
 /// does on the desktop) before the first frame, so the Automatic interface language follows the
 /// browser; and show the loading text in that language.
 fn detect_language() {
@@ -639,7 +639,7 @@ fn download(path: &str, bytes: &[u8]) -> Result<(), String> {
         return saved;
     }
     let js = |e: wasm_bindgen::JsValue| format!("{e:?}");
-    let name = std::path::Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "vectorcraft".into());
+    let name = std::path::Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "drawcraft".into());
     let window = web_sys::window().ok_or("no window")?;
     let document = window.document().ok_or("no document")?;
     let url = blob_url(bytes, fileio::format_for_name(&name).map_or("application/octet-stream", |f| f.mime))?;

@@ -175,6 +175,8 @@ pub const SOURCE_AUDITS: &[&str] = &[
     "crates/ui-egui/src/i18n/tests.rs",
     "crates/ui-egui/src/icons.rs",
     "crates/eps/src/import/tests_generators.rs",
+    // The identity guard: the Rust files that define DRAWCraft's ids, beside its packaging files.
+    "xtask/src/packaging.rs",
 ];
 
 /// Variables the shared gate workflow and its setup action set on every leg, besides those named

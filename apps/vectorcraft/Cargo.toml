@@ -4,7 +4,13 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-default-run = "vectorcraft"
+default-run = "drawcraft"
+
+# The executable is DRAWCraft's own (`drawcraft`, `drawcraft.exe`), so it installs beside
+# VectorCraft's `vectorcraft`; the package keeps its upstream name until the crate rename.
+[[bin]]
+name = "drawcraft"
+path = "src/main.rs"
 
 [lints]
 workspace = true
@@ -125,7 +131,7 @@ zbus = "=5.19.0"
 x11rb = { version = "0.13", default-features = false }
 
 [build-dependencies]
-# Icon + VERSIONINFO for vectorcraft.exe; build.rs only uses it when targeting Windows.
+# Icon + VERSIONINFO for drawcraft.exe; build.rs only uses it when targeting Windows.
 winresource = "0.1"
 
 [dev-dependencies]

@@ -365,7 +365,7 @@ pub struct Prefs {
     pub system_title_bar: bool,
     /// Linux and the BSDs: draw the app bar as the title bar in sessions where the desktop draws
     /// the frame (X11, Wayland compositors with server-side decorations, XWayland), as on GNOME.
-    /// Read when the app starts; System Title Bar and `VECTORCRAFT_TITLEBAR` set to `app`, `system` or `desktop` take precedence over it.
+    /// Read when the app starts; System Title Bar and `DRAWCRAFT_TITLEBAR` set to `app`, `system` or `desktop` take precedence over it.
     pub app_title_bar: bool,
     // Performance
     pub gpu_performance: bool,
@@ -381,7 +381,7 @@ pub struct Prefs {
     pub gpu_preference: String,
     /// The desktop app's window presents without vsync, with frames capped at 240 a second (#6013).
     /// Read at startup (it takes effect after a restart); `--present-mode` and
-    /// `VECTORCRAFT_PRESENT_MODE` take precedence over it.
+    /// `DRAWCRAFT_PRESENT_MODE` take precedence over it.
     pub low_latency_drawing: bool,
     pub history_states: u32,
     pub real_time_drawing: bool,
@@ -525,7 +525,7 @@ pub struct Prefs {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub screen_export_presets: Vec<cmd::fileio::ScreenExportPreset>,
     // File Handling (continued)
-    /// Where Save as Template and New from Template start ("" = `Documents/VectorCraft Templates`).
+    /// Where Save as Template and New from Template start ("" = `Documents/DRAWCraft Templates`).
     pub templates_folder: String,
     /// File Handling → Use System Defaults for Edit Original (#5236): Links panel › Edit Original
     /// opens a linked file in the system's default app for it; off, in the app that made it

@@ -6,6 +6,24 @@
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
 
+/// The upstream VectorCraft release this DRAWCraft is built on. Bump it on each upstream merge, in
+/// the same change. DRAWCraft numbers its own releases (the workspace version, `CARGO_PKG_VERSION`);
+/// what it writes into files, the clipboard and exported metadata names upstream's release instead
+/// ([`generator`]), because readers parse that version: a VectorCraft reading "VectorCraft 1.0.0"
+/// would take the file for one from a future VectorCraft.
+pub const UPSTREAM_VERSION: &str = "0.27.0";
+
+/// The product named after upstream's name and version in what DRAWCraft writes ([`generator`]).
+pub const PRODUCT: &str = "DRAWCraft";
+
+/// `"VectorCraft 0.27.0 (DRAWCraft)"`: the app named in a native file's `generator` and in exported
+/// files' creator fields. Upstream's name and [`UPSTREAM_VERSION`] come first, because readers parse
+/// them ([`twist::written_clockwise`]); [`PRODUCT`] follows.
+pub fn generator() -> String {
+    format!("VectorCraft {UPSTREAM_VERSION} ({PRODUCT})")
+}
+
+pub mod app_env;
 pub mod appearance;
 pub mod arrow;
 mod art_bounds;

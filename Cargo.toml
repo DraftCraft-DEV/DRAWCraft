@@ -4,7 +4,9 @@ members = ["crates/*", "apps/*", "xtask"]
 default-members = ["crates/*", "apps/vectorcraft", "apps/vectorcraft-cli", "xtask"]
 
 [workspace.package]
-version = "0.27.0"
+# DRAWCraft's own release number. Upstream VectorCraft's base release, which files and exported
+# metadata name, is `vectorcraft_doc::UPSTREAM_VERSION` (crates/doc/src/lib.rs).
+version = "1.0.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.100"

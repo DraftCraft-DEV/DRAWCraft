@@ -1096,7 +1096,7 @@ mod tests {
     /// An X11 window (XWayland included) gets the XInput2 reader and a native Wayland window gets
     /// the tablet v2 reader: the window opened through XWayland (Linux Display Server's X11 choice,
     /// or a pen attached) is an X11 window, and the one that stays on Wayland (no X display,
-    /// `VECTORCRAFT_NATIVE_WAYLAND` without the X11 preference) is a Wayland window. No window,
+    /// `DRAWCRAFT_NATIVE_WAYLAND` without the X11 preference) is a Wayland window. No window,
     /// or another window system, gets none.
     #[test]
     fn each_window_system_gets_its_own_pen_reader() {

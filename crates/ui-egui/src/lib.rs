@@ -6,14 +6,142 @@
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
 
-/// VectorCraft as craft-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
+/// DRAWCraft as craft-update knows it, with its 128 px icon and accent colour: the update
+/// prompt shows both, and an AppImage's menu entry gets the icon. An app of its own, not the
+/// suite's `VECTORCRAFT`: releases come only from DRAWCraft's repository, and `former_ids` stays
+/// empty so VectorCraft's `vectorcraft-*` release assets are never taken for DRAWCraft's.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.vectorcraft.png")),
+    id: "drawcraft",
+    name: "DRAWCraft",
+    tagline: "Vector illustration",
+    repo: "DraftCraft-DEV/DRAWCraft",
+    former_ids: &[],
+    former_names: &[],
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/dev.draftcraft.drawcraft.png")),
     accent: Some([0xe8, 0x57, 0x3f]),
-    ..craft::update::suite::VECTORCRAFT
+    developer: "Design Engineering Ventures",
+    bundle_id_override: Some("dev.draftcraft.drawcraft"),
 };
+
+/// The release the last update check found for a copy that must download it rather than install
+/// it itself ([`msi_update_needs_download`]): the check hands it here instead of to the updater,
+/// and the update dialog offers its page.
+#[cfg(not(target_arch = "wasm32"))]
+pub type HeldRelease = Arc<Mutex<Option<craft::update::Release>>>;
+
+/// An updater for [`UPDATE_APP`] running `version`, with [`github_update_check`] in place of
+/// craft-update's built-in check; a release this copy must download goes to `held`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn new_updater(version: impl Into<String>, held: HeldRelease) -> craft::update::updater::Updater {
+    craft::update::updater::Updater::new(&UPDATE_APP, version).with_check(github_update_check(held))
+}
+
+/// DRAWCraft's update check: the release list of its own GitHub repository, nothing else.
+/// craft-update's built-in check asks the signed `getartcraft.com` catalog first, an upstream
+/// server DRAWCraft is not listed in; this one never contacts it. The offer rules are the
+/// built-in ones: a published pre-release build also considers pre-releases, and a build from
+/// source is only offered a strictly higher `X.Y.Z`. A release a copy can't install itself
+/// ([`msi_update_needs_download`]) goes to `held`, and the updater is told of none.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn github_update_check(held: HeldRelease) -> craft::update::updater::ContextSource {
+    use craft::update::CheckError;
+    use craft::update::http::Fetched;
+    Arc::new(move |check: &craft::update::updater::CheckContext| -> Result<Option<craft::update::Release>, CheckError> {
+        let repo = check.app.repo;
+        let url = format!("https://api.github.com/repos/{repo}/releases?per_page=30");
+        let found = match check.http()?.get_api(&url, None)? {
+            Fetched::Body { text, .. } => offered_release(&text, repo, &check.version)?,
+            Fetched::RateLimited { .. } => return Err(CheckError::RateLimited),
+            Fetched::NotFound => return Err(CheckError::Failed(format!("GitHub has no repository {repo}, or it is private"))),
+            Fetched::NotModified => None,
+        };
+        Ok(hand_over(found, &held, msi_update_needs_download))
+    })
+}
+
+/// `found` for the updater, or `None` with `found` put in `held` when `download_only` says this
+/// copy can't install it itself. `held` is emptied otherwise, so it only ever holds the last
+/// check's answer.
+#[cfg(not(target_arch = "wasm32"))]
+fn hand_over(found: Option<craft::update::Release>, held: &HeldRelease, download_only: impl FnOnce() -> bool) -> Option<craft::update::Release> {
+    let download = found.is_some() && download_only();
+    let mut slot = held.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if download {
+        *slot = found;
+        None
+    } else {
+        *slot = None;
+        found
+    }
+}
+
+/// Whether this copy was installed by DRAWCraft's Windows Installer package but craft-update
+/// can't update it in place. The pinned craft-update finds a package's uninstall entry only under
+/// upstream's publisher, never under DRAWCraft's ("Design Engineering Ventures"), so for such a
+/// copy it refuses the update before downloading anything ("Windows lists this app's installation
+/// more than once or not at all"). Such a copy is offered the release page instead. Once the
+/// craft-libs pin finds DRAWCraft's entry, this is false again by itself. Read once per process:
+/// the registry and the running program don't change under it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn msi_update_needs_download() -> bool {
+    static NEEDS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *NEEDS.get_or_init(|| {
+        #[cfg(windows)]
+        {
+            use craft::update::self_update::{Install, current};
+            let msi = matches!(current(&UPDATE_APP), Some(Install::Msi(_)));
+            let codes = || {
+                craft::update::detect::windows::msi_installs(&UPDATE_APP)
+                    .into_iter()
+                    .filter(|m| craft::update::msi_context::valid_product_code(&m.product_code))
+                    .count()
+            };
+            msi && codes() != 1
+        }
+        #[cfg(not(windows))]
+        false
+    })
+}
+
+/// The release in GitHub's release list `json` to offer a copy running `running`, if any.
+#[cfg(not(target_arch = "wasm32"))]
+fn offered_release(json: &str, repo: &str, running: &str) -> Result<Option<craft::update::Release>, String> {
+    use craft::update::version;
+    let running = version::parse(running);
+    let prereleases = running.as_ref().is_some_and(|v| !version::is_stable(v) && !version::is_local_build(v));
+    let latest = craft::update::parse_github_release_list(json, repo, prereleases)?;
+    Ok(latest.filter(|release| release.version.as_ref().zip(running.as_ref()).is_some_and(|(new, run)| version::offers_update(new, run))))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod update_check_tests {
+    #[test]
+    fn the_github_check_offers_newer_releases_and_pre_releases_only_to_pre_release_builds() {
+        let list = r#"[{"tag_name":"v1.1.0-beta.1","prerelease":true,"draft":false,"assets":[]},
+            {"tag_name":"v1.0.1","prerelease":false,"draft":false,"assets":[]}]"#;
+        let offered = |running: &str| super::offered_release(list, super::UPDATE_APP.repo, running).unwrap().map(|release| release.tag);
+        assert_eq!(offered("1.0.0").as_deref(), Some("v1.0.1"), "a stable copy gets the newer stable release");
+        assert_eq!(offered("1.0.1"), None, "nothing newer");
+        assert_eq!(offered("1.1.0-alpha.1").as_deref(), Some("v1.1.0-beta.1"), "a pre-release copy gets the next pre-release");
+    }
+
+    /// A copy that can't install a release itself gets it held for the dialog, never offered to
+    /// the updater's in-place install; a later check that finds nothing or may install clears it.
+    #[test]
+    fn a_release_a_copy_must_download_is_held_back_from_the_updater() {
+        let release = || craft::update::Release { tag: "v1.0.1".into(), ..Default::default() };
+        let held = super::HeldRelease::default();
+        let tag = |held: &super::HeldRelease| held.lock().unwrap().as_ref().map(|r| r.tag.clone());
+        assert!(super::hand_over(Some(release()), &held, || true).is_none(), "the updater would install it");
+        assert_eq!(tag(&held).as_deref(), Some("v1.0.1"));
+        assert!(super::hand_over(None, &held, || true).is_none());
+        assert_eq!(tag(&held), None, "a check that found nothing still holds a release");
+        let offered = super::hand_over(Some(release()), &held, || false).map(|r| r.tag);
+        assert_eq!(offered.as_deref(), Some("v1.0.1"), "a copy that installs itself is offered the update");
+        assert_eq!(tag(&held), None);
+    }
+}
 
 /// Translate a UI string literal into the language the UI is drawn in (see [`i18n`]).
 #[macro_export]
@@ -225,11 +353,11 @@ pub struct VectorcraftApp {
     clipboard_publishing: sysclip::Publishing,
     /// A URL to open through egui in the next frame's tick.
     pending_url: Option<String>,
-    /// `VECTORCRAFT_TITLEBAR` chose this window's frame (Linux and the BSDs), so Preferences › User
+    /// `DRAWCRAFT_TITLEBAR` chose this window's frame (Linux and the BSDs), so Preferences › User
     /// Interface › System Title Bar and VectorCraft Title Bar on Every Desktop do not apply while
     /// it is set. `false` unless the host sets it.
     pub titlebar_from_env: bool,
-    /// Linux and the BSDs: `VECTORCRAFT_TITLEBAR` is unset and the desktop would draw the window's
+    /// Linux and the BSDs: `DRAWCRAFT_TITLEBAR` is unset and the desktop would draw the window's
     /// frame on this session with Preferences › User Interface › System Title Bar on or off while
     /// VectorCraft Title Bar on Every Desktop is off, so the dialog says so under System Title Bar.
     /// Set by the desktop app from the frame decision when it opens the window; `false` elsewhere.

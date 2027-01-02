@@ -26,7 +26,7 @@ fn approval_param_needs_the_start_up_flag(key: &str, value: Value) {
     let config = empty_dir(std::env::temp_dir().join(format!("vectorcraft-cli-test-{key}-{}", std::process::id())));
     let run = |extra: &[&str]| {
         Command::new(crate::bin())
-            .env("VECTORCRAFT_CONFIG_DIR", &config)
+            .env("DRAWCRAFT_CONFIG_DIR", &config)
             .args(["run", "--commands", steps.to_str().unwrap()])
             .args(extra)
             .output()
@@ -42,7 +42,7 @@ fn approval_param_needs_the_start_up_flag(key: &str, value: Value) {
     let mcp_config = empty_dir(std::env::temp_dir().join(format!("vectorcraft-cli-test-mcp-{key}-{}", std::process::id())));
     let mcp_install = |extra: &[&str]| -> Value {
         let mut child = Command::new(crate::bin())
-            .env("VECTORCRAFT_CONFIG_DIR", &mcp_config)
+            .env("DRAWCRAFT_CONFIG_DIR", &mcp_config)
             .args(["mcp", "--headless"])
             .args(extra)
             .stdin(Stdio::piped())
@@ -164,23 +164,25 @@ fn run_reports_errors() {
 }
 
 /// A desktop build that can't find its font folder names it in `text.fontList`'s `warnings` and on
-/// stderr after the command; a build that compiles every face in (`VECTORCRAFT_EMBED_FONTS=1`) has
+/// stderr after the command; a build that compiles every face in (`DRAWCRAFT_EMBED_FONTS=1`, or VectorCraft's name) has
 /// no folder to report.
 #[test]
 fn a_missing_font_folder_is_reported() {
     let empty = empty_dir(tmp("no-font-folder"));
-    let out = Command::new(crate::bin()).env("VECTORCRAFT_FONTS_DIR", &empty).args(["run", "--cmd", "text.fontList"]).output().unwrap();
+    let out = Command::new(crate::bin()).env("DRAWCRAFT_FONTS_DIR", &empty).args(["run", "--cmd", "text.fontList"]).output().unwrap();
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success(), "{stderr}");
     let lines = json_lines(&out.stdout);
     let result = &lines.last().unwrap()["result"];
-    if option_env!("VECTORCRAFT_EMBED_FONTS") == Some("1") {
+    // The build reads DRAWCraft's name first, then VectorCraft's (crates/text/build/font_folder.rs).
+    let embedded = option_env!("DRAWCRAFT_EMBED_FONTS").or(option_env!("VECTORCRAFT_EMBED_FONTS")) == Some("1");
+    if embedded {
         assert_eq!(result.get("warnings"), None, "{result}");
-        assert!(!stderr.contains("vectorcraft-cli: warning:"), "{stderr}");
+        assert!(!stderr.contains("drawcraft-cli: warning:"), "{stderr}");
     } else {
         let warning = format!("font folder not found (looked in {}); text uses the other fonts", empty.display());
         assert_eq!(result["warnings"], json!([warning]), "{result}");
-        assert!(stderr.contains(&format!("vectorcraft-cli: warning: {warning}")), "{stderr}");
+        assert!(stderr.contains(&format!("drawcraft-cli: warning: {warning}")), "{stderr}");
     }
 }
 
@@ -297,7 +299,7 @@ fn run_refuses_malformed_commands_naming_the_step() {
     assert_eq!(printed, 2);
 }
 
-/// `--help` and `-h` right after a subcommand print the usage that `vectorcraft-cli help` prints.
+/// `--help` and `-h` right after a subcommand print the usage that `drawcraft-cli help` prints.
 #[test]
 fn help_after_a_subcommand_prints_the_usage() {
     let usage = Command::new(crate::bin()).arg("help").output().unwrap();
@@ -349,7 +351,7 @@ fn help_later_in_the_line_prints_the_usage() {
 fn help_as_an_option_value_goes_to_the_option() {
     let out = Command::new(crate::bin()).args(["run", "--cmd", "-h"]).output().unwrap();
     let err = String::from_utf8_lossy(&out.stderr);
-    assert!(!out.status.success() && err.contains("vectorcraft-cli: step 0 (-h):") && out.stdout.is_empty(), "{err}");
+    assert!(!out.status.success() && err.contains("drawcraft-cli: step 0 (-h):") && out.stdout.is_empty(), "{err}");
     let out = Command::new(crate::bin()).args(["convert", "in.svg", "--range", "-h"]).output().unwrap();
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success() && err.contains("convert needs IN and OUT") && out.stdout.is_empty(), "{err}");
@@ -385,13 +387,13 @@ fn mcp_headless_over_stdio() {
 /// plug-ins.
 #[test]
 fn safe_mode_mcp_does_not_connect_to_a_running_app() {
-    let out = Command::new(crate::bin()).args(["--safe-mode", "mcp", "--connect", "127.0.0.1:9"]).env("VECTORCRAFT_NO_PREFS", "1").output().unwrap();
+    let out = Command::new(crate::bin()).args(["--safe-mode", "mcp", "--connect", "127.0.0.1:9"]).env("DRAWCRAFT_NO_PREFS", "1").output().unwrap();
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success() && err.contains("--safe-mode runs a headless session"), "{err}");
     // Something listening on the default address, as a running app does; a running app or another
     // program already holding it serves as well.
     let _app = std::net::TcpListener::bind(vectorcraft_mcp::DEFAULT_ADDR);
-    let out = Command::new(crate::bin()).args(["--safe-mode", "mcp"]).env("VECTORCRAFT_NO_PREFS", "1").stdin(Stdio::null()).output().unwrap();
+    let out = Command::new(crate::bin()).args(["--safe-mode", "mcp"]).env("DRAWCRAFT_NO_PREFS", "1").stdin(Stdio::null()).output().unwrap();
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success() && err.contains("MCP server on stdio (headless)"), "{err}");
 }
@@ -732,7 +734,7 @@ fn run_command(id: u64, command: &str, params: Value) -> Value {
     json!({"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":"run_command","arguments":{"command":command,"params":params}}})
 }
 
-/// `vectorcraft-cli commands | head -1` panicked with "failed printing to
+/// `drawcraft-cli commands | head -1` panicked with "failed printing to
 /// stdout: Broken pipe (os error 32)" and exit status 101.
 #[test]
 fn closed_stdout_ends_quietly() {
@@ -746,7 +748,7 @@ fn closed_stdout_ends_quietly() {
     assert!(out.status.success() && !err.contains("panicked"), "{:?}: {err}", out.status);
 }
 
-/// #1005: `run` whose reader has gone (`vectorcraft-cli run … | true`) ends quietly with status 0,
+/// #1005: `run` whose reader has gone (`drawcraft-cli run … | true`) ends quietly with status 0,
 /// and its later steps still run; a failing step still fails.
 #[test]
 fn run_with_a_closed_stdout_ends_quietly_and_finishes_the_batch() {
@@ -764,7 +766,7 @@ fn run_with_a_closed_stdout_ends_quietly_and_finishes_the_batch() {
     assert!(!out.status.success());
 }
 
-/// A fresh settings folder for one test (`VECTORCRAFT_CONFIG_DIR`), so no run reads or writes the
+/// A fresh settings folder for one test (`DRAWCRAFT_CONFIG_DIR`), so no run reads or writes the
 /// developer's real profile.
 fn config_dir(name: &str) -> std::path::PathBuf {
     let dir = tmp(&format!("config-{name}"));
@@ -772,11 +774,11 @@ fn config_dir(name: &str) -> std::path::PathBuf {
     dir
 }
 
-/// One `vectorcraft-cli run` with `steps` ((command, params)) against the settings folder `config`;
+/// One `drawcraft-cli run` with `steps` ((command, params)) against the settings folder `config`;
 /// the result of each step.
 fn run_in(config: &std::path::Path, steps: &[(&str, Value)]) -> Vec<Value> {
     let mut cmd = Command::new(crate::bin());
-    cmd.arg("run").env("VECTORCRAFT_CONFIG_DIR", config).env_remove("VECTORCRAFT_NO_PREFS");
+    cmd.arg("run").env("DRAWCRAFT_CONFIG_DIR", config).env_remove("DRAWCRAFT_NO_PREFS").env_remove("VECTORCRAFT_NO_PREFS");
     for (id, params) in steps {
         cmd.args(["--cmd", id, "--params", &params.to_string()]);
     }
@@ -841,21 +843,49 @@ fn saved_pdf_presets_and_loaded_profiles_survive_a_restart() {
     assert!(!profile_names(&r[1]).contains(&"StudioRGB3"));
 }
 
-/// Runs without preferences (`VECTORCRAFT_NO_PREFS`) keep what they save for the run only, and
+/// Runs without preferences (`DRAWCRAFT_NO_PREFS`) keep what they save for the run only, and
 /// leave nothing in the settings folder.
 #[test]
 fn runs_without_preferences_remember_nothing() {
     let config = config_dir("noprefs");
     let out = Command::new(crate::bin())
         .args(["run", "--cmd", "pdf.preset.save", "--params", r#"{"name":"Press"}"#])
-        .env("VECTORCRAFT_CONFIG_DIR", &config)
-        .env("VECTORCRAFT_NO_PREFS", "1")
+        .env("DRAWCRAFT_CONFIG_DIR", &config)
+        .env("DRAWCRAFT_NO_PREFS", "1")
         .output()
         .unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert!(!config.exists(), "nothing written");
     let r = run_in(&config, &[("pdf.preset.list", json!({}))]);
-    assert!(r[0]["presets"].as_array().unwrap().iter().all(|p| p["builtIn"] == true));
+    let presets = r[0]["presets"].as_array().unwrap();
+    assert!(!presets.is_empty(), "the built-in presets are listed");
+    assert!(presets.iter().all(|p| p["builtIn"] == true), "only built-in presets: {presets:?}");
+}
+
+/// VectorCraft's settings-folder and no-preferences variables belong to VectorCraft, which may be
+/// installed beside DRAWCraft: the command line leaves them alone, says so on stderr, and keeps its
+/// settings in DRAWCraft's own folder.
+#[test]
+fn vectorcrafts_settings_variables_are_ignored_with_a_warning() {
+    let config = config_dir("own-folder");
+    let theirs = config_dir("vectorcraft-folder");
+    let out = Command::new(crate::bin())
+        .args(["run", "--cmd", "pdf.preset.save", "--params", r#"{"name":"Press"}"#])
+        .env("DRAWCRAFT_CONFIG_DIR", &config)
+        .env_remove("DRAWCRAFT_NO_PREFS")
+        .env("VECTORCRAFT_CONFIG_DIR", &theirs)
+        .env("VECTORCRAFT_NO_PREFS", "1")
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{err}");
+    for name in ["VECTORCRAFT_CONFIG_DIR", "VECTORCRAFT_NO_PREFS"] {
+        assert!(err.contains(&format!("drawcraft-cli: warning: {name} is set but ignored")), "{name}: {err}");
+    }
+    assert!(!theirs.exists(), "nothing is written to VectorCraft's folder");
+    // VECTORCRAFT_NO_PREFS did not make the run forget: the preset is in DRAWCraft's folder.
+    let r = run_in(&config, &[("pdf.preset.list", json!({}))]);
+    assert!(r[0]["presets"].as_array().unwrap().iter().any(|p| p["name"] == "Press"), "{}", r[0]);
 }
 
 /// Plain `mcp` takes `--when-closed` for the open window only, and `--connect` still works for one
@@ -863,7 +893,7 @@ fn runs_without_preferences_remember_nothing() {
 #[test]
 fn mcp_when_closed_and_the_deprecated_connect() {
     let fails = |args: &[&str], why: &str| {
-        let out = Command::new(crate::bin()).args(args).env("VECTORCRAFT_NO_PREFS", "1").stdin(Stdio::null()).output().unwrap();
+        let out = Command::new(crate::bin()).args(args).env("DRAWCRAFT_NO_PREFS", "1").stdin(Stdio::null()).output().unwrap();
         let err = String::from_utf8_lossy(&out.stderr);
         assert!(!out.status.success() && err.contains(why), "{args:?}: {err}");
         err.into_owned()

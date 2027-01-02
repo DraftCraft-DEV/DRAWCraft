@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build and package VectorCraft for Linux (<arch> is x86_64 or aarch64, or riscv64 when cross-compiling):
+# Build and package DRAWCraft for Linux (<arch> is x86_64 or aarch64, or riscv64 when cross-compiling):
 #
-#   $DIST/vectorcraft-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
-#   $DIST/vectorcraft-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
-#   $DIST/vectorcraft-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
-#   $DIST/vectorcraft-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
-#   $DIST/vectorcraft-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, share/)
+#   $DIST/drawcraft-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
+#   $DIST/drawcraft-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
+#   $DIST/drawcraft-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
+#   $DIST/drawcraft-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
+#   $DIST/drawcraft-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, share/)
 #
 # Usage: packaging/linux/package.sh [--skip-build] [--formats "appimage deb rpm tar"] [--arch-tar-dir DIRECTORY]
 #
@@ -21,7 +21,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.vectorcraft
+APP_ID=dev.draftcraft.drawcraft
 
 SKIP_BUILD=0
 FORMATS="appimage deb rpm tar"
@@ -47,17 +47,17 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export VECTORCRAFT_MAINTAINER="${VECTORCRAFT_MAINTAINER:-VectorCraft maintainers <vectorcraft@storyteller.ai>}"
+export_build_var MAINTAINER "${DRAWCRAFT_MAINTAINER:-Design Engineering Ventures <dev@draftcraft.dev>}"
 IS_NIGHTLY=0
-if [[ "${VECTORCRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
+if [[ "${DRAWCRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   IS_NIGHTLY=1
-  export VECTORCRAFT_BUILD_CHANNEL=nightly-v1
-  export VECTORCRAFT_OVERRIDE_VERSION="$VERSION"
+  export_build_var BUILD_CHANNEL nightly-v1
+  export_build_var OVERRIDE_VERSION "$VERSION"
 fi
 if [[ "$IS_NIGHTLY" = 1 && "$VERSION" != *-nightly* ]]; then
-  BASENAME="vectorcraft-$VERSION-nightly-linux-$ARCH"
+  BASENAME="drawcraft-$VERSION-nightly-linux-$ARCH"
 else
-  BASENAME="vectorcraft-$VERSION-linux-$ARCH"
+  BASENAME="drawcraft-$VERSION-linux-$ARCH"
 fi
 
 if [[ -n "$ARCH_TAR_DIR" && "$IS_NIGHTLY" != 1 ]]; then
@@ -65,14 +65,14 @@ if [[ -n "$ARCH_TAR_DIR" && "$IS_NIGHTLY" != 1 ]]; then
   exit 2
 fi
 
-echo "==> VectorCraft $VERSION for Linux $ARCH ($FORMATS, channel=${VECTORCRAFT_BUILD_CHANNEL:-stable})"
+echo "==> DRAWCraft $VERSION for Linux $ARCH ($FORMATS, channel=${DRAWCRAFT_BUILD_CHANNEL:-stable})"
 
 # Nightly builds use Cargo.toml's nightly profile; stable releases keep the release profile.
 CARGO_PROFILE=release
 if [[ "$IS_NIGHTLY" = 1 ]]; then
   CARGO_PROFILE=nightly
   # Nightly programs compile their fonts in and have no font folder.
-  export VECTORCRAFT_EMBED_FONTS=1
+  export_build_var EMBED_FONTS 1
 fi
 if [[ "$SKIP_BUILD" = 0 ]]; then
   if [[ -n "${CROSS_TARGET:-}" ]]; then
@@ -87,33 +87,33 @@ STAGE="$WORK/root"
 rm -rf "$WORK"
 
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
-install -Dm755 "$BIN/vectorcraft" "$STAGE/usr/bin/vectorcraft"
-install -Dm755 "$BIN/vectorcraft-cli" "$STAGE/usr/bin/vectorcraft-cli"
-"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/vectorcraft" "$STAGE/usr/bin/vectorcraft-cli" 2>/dev/null || true
+install -Dm755 "$BIN/drawcraft" "$STAGE/usr/bin/drawcraft"
+install -Dm755 "$BIN/drawcraft-cli" "$STAGE/usr/bin/drawcraft-cli"
+"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/drawcraft" "$STAGE/usr/bin/drawcraft-cli" 2>/dev/null || true
 if [[ "$IS_NIGHTLY" = 1 ]]; then
   # The standard Nightly layout, for every format this tree feeds (tar, deb/rpm, AppImage, Flatpak):
   # `<app>` is the launcher and `<app>-bin` the GUI it starts in the channel's own profile.
-  mv "$STAGE/usr/bin/vectorcraft" "$STAGE/usr/bin/vectorcraft-bin"
-  install -Dm755 "$HERE/nightly-launch.sh" "$STAGE/usr/bin/vectorcraft"
+  mv "$STAGE/usr/bin/drawcraft" "$STAGE/usr/bin/drawcraft-bin"
+  install -Dm755 "$HERE/nightly-launch.sh" "$STAGE/usr/bin/drawcraft"
 fi
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 if [[ "$IS_NIGHTLY" = 1 ]]; then
-  sed -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.vectorcraft.nightly-v1|' \
+  sed -e 's|^StartupWMClass=.*|StartupWMClass=dev.draftcraft.drawcraft.nightly-v1|' \
       "$STAGE/usr/share/applications/$APP_ID.desktop" >"$STAGE/usr/share/applications/$APP_ID.desktop.tmp"
   mv "$STAGE/usr/share/applications/$APP_ID.desktop.tmp" "$STAGE/usr/share/applications/$APP_ID.desktop"
 fi
 install -Dm644 "$HERE/$APP_ID.mime.xml" "$STAGE/usr/share/mime/packages/$APP_ID.xml"
 install -Dm644 "$HERE/$APP_ID.thumbnailer" "$STAGE/usr/share/thumbnailers/$APP_ID.thumbnailer"
 mkdir -p "$STAGE/usr/share/metainfo"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$VECTORCRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$DRAWCRAFT_BUILD_DATE/g" \
   "$HERE/$APP_ID.metainfo.xml.in" >"$STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
 mkdir -p "$STAGE/usr/share/icons"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/usr/share/icons/"
-mkdir -p "$STAGE/usr/share/doc/vectorcraft"
-copy_docs "$STAGE/usr/share/doc/vectorcraft"
+mkdir -p "$STAGE/usr/share/doc/drawcraft"
+copy_docs "$STAGE/usr/share/doc/drawcraft"
 if [[ "$IS_NIGHTLY" != 1 ]]; then
-  # The fonts the programs read from ../share/vectorcraft/fonts beside usr/bin.
-  write_font_folder "$STAGE/usr/share/vectorcraft/fonts" "$STAGE/usr/bin/vectorcraft" "$STAGE/usr/bin/vectorcraft-cli"
+  # The fonts the programs read from ../share/drawcraft/fonts beside usr/bin.
+  write_font_folder "$STAGE/usr/share/drawcraft/fonts" "$STAGE/usr/bin/drawcraft" "$STAGE/usr/bin/drawcraft-cli"
 fi
 
 if command -v desktop-file-validate >/dev/null; then
@@ -151,47 +151,47 @@ if has deb || has rpm; then
   export VERSION
   export NFPM_ARCH="$DEB_ARCH"
   NFPM_STAGE="$STAGE"
-  export NFPM_NAME="vectorcraft"
-  export NFPM_BIN="vectorcraft"
-  export NFPM_CLI="vectorcraft-cli"
+  export NFPM_NAME="drawcraft"
+  export NFPM_BIN="drawcraft"
+  export NFPM_CLI="drawcraft-cli"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     NIGHTLY_DESK_ID="$APP_ID.nightly-v1"
-    export NFPM_NAME="vectorcraft-nightly"
-    export NFPM_BIN="vectorcraft-nightly"
-    export NFPM_CLI="vectorcraft-nightly-cli"
+    export NFPM_NAME="drawcraft-nightly"
+    export NFPM_BIN="drawcraft-nightly"
+    export NFPM_CLI="drawcraft-nightly-cli"
     NFPM_STAGE="$WORK/nfpm-root"
     rm -rf "$NFPM_STAGE"
     cp -R "$STAGE" "$NFPM_STAGE"
-    install -Dm755 "$NFPM_STAGE/usr/bin/vectorcraft-bin" "$NFPM_STAGE/usr/lib/vectorcraft-nightly/vectorcraft-bin"
+    install -Dm755 "$NFPM_STAGE/usr/bin/drawcraft-bin" "$NFPM_STAGE/usr/lib/drawcraft-nightly/drawcraft-bin"
     # The nightly is started the Launcher's way, with its own profile root: the same launcher every
-    # other format uses, which finds the GUI at ../lib/vectorcraft-nightly/vectorcraft-bin.
+    # other format uses, which finds the GUI at ../lib/drawcraft-nightly/drawcraft-bin.
     install -Dm755 "$HERE/nightly-launch.sh" "$NFPM_STAGE/usr/bin/$NFPM_BIN"
-    rm -f "$NFPM_STAGE/usr/bin/vectorcraft" "$NFPM_STAGE/usr/bin/vectorcraft-bin"
+    rm -f "$NFPM_STAGE/usr/bin/drawcraft" "$NFPM_STAGE/usr/bin/drawcraft-bin"
     # The CLI is a separate program that keeps the environment override: it follows the same folder.
-    install -Dm755 "$NFPM_STAGE/usr/bin/vectorcraft-cli" "$NFPM_STAGE/usr/lib/vectorcraft-nightly/vectorcraft-cli"
+    install -Dm755 "$NFPM_STAGE/usr/bin/drawcraft-cli" "$NFPM_STAGE/usr/lib/drawcraft-nightly/drawcraft-cli"
     cat >"$NFPM_STAGE/usr/bin/$NFPM_CLI" <<'CLI_WRAPPER'
 #!/bin/sh
 set -eu
-if [ -z "${VECTORCRAFT_CONFIG_DIR+x}" ]; then
+if [ -z "${DRAWCRAFT_CONFIG_DIR+x}" ]; then
   profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-  export VECTORCRAFT_CONFIG_DIR="$profile_base/vectorcraft-nightly"
+  export DRAWCRAFT_CONFIG_DIR="$profile_base/drawcraft-nightly"
 fi
-exec /usr/lib/vectorcraft-nightly/vectorcraft-cli "$@"
+exec /usr/lib/drawcraft-nightly/drawcraft-cli "$@"
 CLI_WRAPPER
     chmod 755 "$NFPM_STAGE/usr/bin/$NFPM_CLI"
-    mv "$NFPM_STAGE/usr/share/doc/vectorcraft" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
-    sed -e "s#^Exec=vectorcraft\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
-        -e "s|^TryExec=vectorcraft$|TryExec=$NFPM_BIN|" \
+    mv "$NFPM_STAGE/usr/share/doc/drawcraft" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
+    sed -e "s#^Exec=drawcraft\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
+        -e "s|^TryExec=drawcraft$|TryExec=$NFPM_BIN|" \
         -e "s|^Icon=$APP_ID$|Icon=$NIGHTLY_DESK_ID|" \
-        -e "s|^Name=VectorCraft$|Name=VectorCraft Nightly|" \
+        -e "s|^Name=DRAWCraft$|Name=DRAWCraft Nightly|" \
         -e '/^MimeType=/d' \
         "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop" >"$NFPM_STAGE/usr/share/applications/$NIGHTLY_DESK_ID.desktop"
     rm -f "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop"
     sed -e "s|<id>$APP_ID</id>|<id>$NIGHTLY_DESK_ID</id>|g" \
-        -e "s|<name>VectorCraft</name>|<name>VectorCraft Nightly</name>|g" \
+        -e "s|<name>DRAWCraft</name>|<name>DRAWCraft Nightly</name>|g" \
         -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$NIGHTLY_DESK_ID.desktop</launchable>|g" \
         -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$NIGHTLY_DESK_ID</icon>|g" \
-        -e "s|<binary>vectorcraft</binary>|<binary>$NFPM_BIN</binary>|g" \
+        -e "s|<binary>drawcraft</binary>|<binary>$NFPM_BIN</binary>|g" \
         "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml" >"$NFPM_STAGE/usr/share/metainfo/$NIGHTLY_DESK_ID.metainfo.xml"
     rm -f "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
     rm -rf "$NFPM_STAGE/usr/share/mime"
@@ -202,8 +202,8 @@ CLI_WRAPPER
     install -Dm644 "$NIGHTLY_ICON" \
       "$NFPM_STAGE/usr/share/icons/hicolor/256x256/apps/$NIGHTLY_DESK_ID.png"
     # No stable command name stays in the tree: an installed nightly must not replace or conflict
-    # with the stable package's own /usr/bin/vectorcraft-cli.
-    rm -f "$NFPM_STAGE/usr/bin/vectorcraft-cli"
+    # with the stable package's own /usr/bin/drawcraft-cli.
+    rm -f "$NFPM_STAGE/usr/bin/drawcraft-cli"
   fi
   # nfpm expands env vars in fields like `version` and `arch`, but not in `contents[].src`.
   DROP_LIB_TREE=
@@ -235,16 +235,16 @@ if has appimage; then
     echo "no pinned AppImage runtime for $ARCH; build the AppImage on x86_64 or aarch64" >&2
     exit 2
   fi
-  APPDIR="$WORK/VectorCraft.AppDir"
+  APPDIR="$WORK/DRAWCraft.AppDir"
   cp -R "$STAGE" "$APPDIR"
-  # AppRun starts usr/bin/vectorcraft-cli for a leading --cli or a vectorcraft-cli symlink, and
-  # usr/bin/vectorcraft otherwise: the GUI, or in a Nightly the launcher every other format uses,
-  # which finds the GUI at usr/bin/vectorcraft-bin.
+  # AppRun starts usr/bin/drawcraft-cli for a leading --cli or a drawcraft-cli symlink, and
+  # usr/bin/drawcraft otherwise: the GUI, or in a Nightly the launcher every other format uses,
+  # which finds the GUI at usr/bin/drawcraft-bin.
   install -Dm755 "$HERE/AppRun" "$APPDIR/AppRun"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     APPIMAGE_ID="$APP_ID.nightly-v1"
     sed -e "s|^Icon=$APP_ID$|Icon=$APPIMAGE_ID|" \
-        -e "s|^Name=VectorCraft$|Name=VectorCraft Nightly|" \
+        -e "s|^Name=DRAWCraft$|Name=DRAWCraft Nightly|" \
         -e '/^MimeType=/d' \
         "$APPDIR/usr/share/applications/$APP_ID.desktop" >"$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop"
     rm -f "$APPDIR/usr/share/applications/$APP_ID.desktop"
@@ -300,15 +300,15 @@ if has appimage; then
   # fetch only the blocks that changed in a newer release, through the .zsync published next to
   # each AppImage on GitHub Releases. `latest` is the newest published release that is not a
   # pre-release. A fork's builds point at its own releases through GITHUB_REPOSITORY.
-  REPO="${GITHUB_REPOSITORY:-storytold/vectorcraft}"
+  REPO="${GITHUB_REPOSITORY:-DraftCraft-DEV/DRAWCraft}"
   UPDATE_ARGS=()
   if [[ "$IS_NIGHTLY" = 0 ]]; then
-    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|vectorcraft-*-linux-$ARCH.AppImage.zsync"
+    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|drawcraft-*-linux-$ARCH.AppImage.zsync"
     UPDATE_ARGS=(-u "$UPDATE_INFO")
   else
     # Nightly releases are GitHub pre-releases (`latest` only selects stable releases), so point
     # zsync update metadata at pre-release tags matching `-nightly` rather than stable `latest`.
-    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest-pre|vectorcraft-*-nightly*-linux-$ARCH.AppImage.zsync"
+    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest-pre|drawcraft-*-nightly*-linux-$ARCH.AppImage.zsync"
     UPDATE_ARGS=(-u "$UPDATE_INFO")
   fi
   # Extract-and-run: works without FUSE (containers, CI). The output embeds the static runtime,
@@ -325,18 +325,18 @@ if has appimage; then
 fi
 
 if [[ -z "${CROSS_TARGET:-}" ]]; then
-  "$STAGE/usr/bin/vectorcraft-cli" --version
+  "$STAGE/usr/bin/drawcraft-cli" --version
   if has appimage; then
     if ! appimage_cli_version="$("$APPDIR/AppRun" --cli --version)" ||
-      [[ "$appimage_cli_version" != "vectorcraft-cli "* ]]; then
+      [[ "$appimage_cli_version" != "drawcraft-cli "* ]]; then
       printf '%s\n' "$appimage_cli_version" >&2
-      echo 'AppRun --cli --version failed to produce the vectorcraft-cli version line.' >&2
+      echo 'AppRun --cli --version failed to produce the drawcraft-cli version line.' >&2
       exit 2
     fi
     printf '%s\n' "$appimage_cli_version"
   fi
 elif [[ -n "${EMULATOR:-}" ]]; then
-  "$EMULATOR" "$STAGE/usr/bin/vectorcraft-cli" --version
+  "$EMULATOR" "$STAGE/usr/bin/drawcraft-cli" --version
 fi
 echo "==> done"
 ls -lh "$DIST"

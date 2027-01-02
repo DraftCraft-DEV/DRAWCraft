@@ -140,7 +140,7 @@ runs them with the Windows PowerShell suites, and `.github/workflows/nightly-mac
 verifies the unsigned bundle behind the `full-ci` label.
 
 Every packaged Linux Nightly format starts the GUI the same way, through one launcher
-(`packaging/linux/nightly-launch.sh`): the deb/rpm's `/usr/bin/vectorcraft-nightly`, the AppImage's
+(`packaging/linux/nightly-launch.sh`): the deb/rpm's `/usr/bin/drawcraft-nightly`, the AppImage's
 `usr/bin/vectorcraft` (which its `AppRun` starts), the Arch handoff's `bin/vectorcraft` and the Flatpak's `/app/bin/vectorcraft`. It runs the
 GUI beside it (`<app>-bin`, the standard Nightly layout;
 `/usr/lib/vectorcraft-nightly/vectorcraft-bin` for deb/rpm, `/app/libexec/vectorcraft-bin` inside the
@@ -149,15 +149,15 @@ help or the Launcher's own `--launch-profile` invocation straight through. The p
 `vectorcraft` is craft-common-actions' shared template instead
 (`packaging/linux/nightly-tar-launch.sh`, #363 rendered for this app): it adds its own tokens unless the first argument is already a `--launch-profile` pair,
 execs `vectorcraft-bin` beside it with
-`--profile-root <${XDG_DATA_HOME:-~/.local/share}/ai.storyteller.vectorcraft.nightly> --`, and asks a
+`--profile-root <${XDG_DATA_HOME:-~/.local/share}/dev.draftcraft.drawcraft.nightly> --`, and asks a
 bare `--version`/`-V` in the Launcher's form. The
 Nightly tar therefore holds `vectorcraft` (launcher), `vectorcraft-bin` (GUI), `vectorcraft.png`
 (the Nightly art) and the notices.
 
-The build switch is `VECTORCRAFT_BUILD_CHANNEL=nightly-v1`, which `apps/vectorcraft/build.rs` turns
-into `cfg(vectorcraft_nightly_v1)`; the identity is `VECTORCRAFT_VERSION`
+The build switch is `DRAWCRAFT_BUILD_CHANNEL=nightly-v1`, which `apps/vectorcraft/build.rs` turns
+into `cfg(vectorcraft_nightly_v1)`; the identity is `DRAWCRAFT_VERSION`
 (`X.Y.Z-nightly.YYYYMMDD.<run>.<attempt>.g<sha12>`), also accepted from
-`VECTORCRAFT_OVERRIDE_VERSION`, which is the name this repository's packaging scripts already pass
+`DRAWCRAFT_OVERRIDE_VERSION`, which is the name this repository's packaging scripts already pass
 to cargo. A nightly build without that identity refuses to build.
 
 The executable answers `--version`, `-V` and the Launcher's `--launch-profile nightly-v1

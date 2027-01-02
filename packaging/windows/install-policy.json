@@ -1,77 +1,65 @@
 {
-  "id": "vectorcraft",
-  "name": "VectorCraft",
-  "upgradeCode": "601C6437-08AE-4645-ADCC-27F036C2EA2F",
+  "id": "drawcraft",
+  "name": "DRAWCraft",
+  "upgradeCode": "84869A72-13FA-42F3-943D-CA7A366240A5",
   "sources": [
-    "vectorcraft.wxs"
+    "drawcraft.wxs"
   ],
   "icon": "assets/app-icon/vectorcraft.ico",
   "localization": [
-    "vectorcraft.en-us.wxl"
+    "drawcraft.en-us.wxl"
   ],
   "extensions": [
     "UI",
     "Util"
   ],
   "payloads": [
-    "vectorcraft-cli.exe",
-    "vectorcraft.exe",
-    "vectorcraft_thumbnail_handler.dll"
+    "drawcraft-cli.exe",
+    "drawcraft.exe",
+    "drawcraft_thumbnail_handler.dll"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\vectorcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\drawcraft.exe",
       "",
       "[#VectorcraftExe]"
     ],
     [
       "-1",
-      "Software\\VectorCraft",
+      "Software\\DRAWCraft",
       "InstallDir",
       "[INSTALLFOLDER]"
     ],
     [
       "-1",
-      "Software\\VectorCraft",
+      "Software\\DRAWCraft",
       "DesktopShortcut",
       "#1"
     ],
     [
       "-1",
-      "Software\\Classes\\CLSID\\{1971F5DA-D761-4655-AB25-6B3825BD1748}",
+      "Software\\Classes\\CLSID\\{AC2FB68E-251A-43C6-A757-C4E37C49843A}",
       "",
-      "VectorCraft document thumbnail handler"
+      "DRAWCraft document thumbnail handler"
     ],
     [
       "-1",
-      "Software\\Classes\\CLSID\\{1971F5DA-D761-4655-AB25-6B3825BD1748}\\InprocServer32",
+      "Software\\Classes\\CLSID\\{AC2FB68E-251A-43C6-A757-C4E37C49843A}\\InprocServer32",
       "",
       "[#ThumbnailHandlerDll]"
     ],
     [
       "-1",
-      "Software\\Classes\\CLSID\\{1971F5DA-D761-4655-AB25-6B3825BD1748}\\InprocServer32",
+      "Software\\Classes\\CLSID\\{AC2FB68E-251A-43C6-A757-C4E37C49843A}\\InprocServer32",
       "ThreadingModel",
       "Apartment"
     ],
     [
       "-1",
-      "Software\\Classes\\.vectorcraft\\ShellEx\\{e357fccd-a995-4576-b01f-234630154e96}",
-      "",
-      "{1971F5DA-D761-4655-AB25-6B3825BD1748}"
-    ],
-    [
-      "-1",
       "Software\\Classes\\.drawcraft\\ShellEx\\{e357fccd-a995-4576-b01f-234630154e96}",
       "",
-      "{1971F5DA-D761-4655-AB25-6B3825BD1748}"
-    ],
-    [
-      "-1",
-      "Software\\Classes\\.vctemplate\\ShellEx\\{e357fccd-a995-4576-b01f-234630154e96}",
-      "",
-      "{1971F5DA-D761-4655-AB25-6B3825BD1748}"
+      "{AC2FB68E-251A-43C6-A757-C4E37C49843A}"
     ]
   ],
   "mode": "dualScope"

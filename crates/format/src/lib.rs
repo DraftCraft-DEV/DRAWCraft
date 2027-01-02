@@ -79,9 +79,10 @@ use stream::Out;
 pub const SAVE_EXTENSION: &str = LEGACY_EXTENSION;
 
 /// The product named after upstream's name and version in each file's `generator`
-/// ("VectorCraft 0.27.0 (DRAWCraft)"). Upstream's name and version stay first because readers parse
-/// them (`vectorcraft_doc::twist::written_clockwise`).
-pub const PRODUCT: &str = "DRAWCraft";
+/// ("VectorCraft 0.27.0 (DRAWCraft)", [`vectorcraft_doc::generator`]). Upstream's name and its base
+/// version ([`UPSTREAM_VERSION`], not DRAWCraft's own) stay first because readers parse them
+/// (`vectorcraft_doc::twist::written_clockwise`).
+pub use vectorcraft_doc::{PRODUCT, UPSTREAM_VERSION};
 
 /// The first version whose files keep placed documents, Color Halftone's Max Radius in pixels and
 /// Twist angles as they are. A save for an older version writes placed documents as the art they
@@ -432,7 +433,7 @@ pub fn save_to(doc: &Document, o: &SaveOptions, w: impl Write) -> Result<(), For
     let profiles: BTreeMap<&str, Image> = o.profiles.iter().map(|(name, icc)| (name.as_str(), out_blobs.image(ICC_MIME, icc, false))).collect();
     let pdf = o.pdf.as_deref().map(|p| out_blobs.image("application/pdf", p, false));
     let mut out = if o.compress { Out::Gz(Box::new(Gz::new(w).map_err(encode_err)?)) } else { Out::Plain(w) };
-    let generator = format!("VectorCraft {} ({PRODUCT})", env!("CARGO_PKG_VERSION"));
+    let generator = vectorcraft_doc::generator();
     let preview = o.preview.as_deref().map(|png| Image::inline("image/png", png));
     let header = FileHeader {
         version: o.version,
@@ -1556,7 +1557,7 @@ mod tests {
                     let mut file = craft_vectorcraft_format::File::new(Written(&b));
                     file.format = if version < 3 { LEGACY_EXTENSION } else { EXTENSION }.into();
                     file.version = version;
-                    file.generator = Some(format!("VectorCraft {} ({PRODUCT})", env!("CARGO_PKG_VERSION")));
+                    file.generator = Some(vectorcraft_doc::generator());
                     file.preview = o.preview.as_deref().map(|p| Image::inline("image/png", p));
                     // The images come first in the data after the JSON, then the profiles and the PDF.
                     let mut tail = file.tail();

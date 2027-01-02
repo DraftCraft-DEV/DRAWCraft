@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Usage: bash check-finder.sh VECTORCRAFT_APP QL_PROBE
+# Usage: bash check-finder.sh DRAWCRAFT_APP QL_PROBE
 # Run against a registered app bundle with both extensions signed.
 set -euo pipefail
 app="$(cd "$1" && pwd -P)"
-cli="$app/Contents/MacOS/vectorcraft-cli"
+cli="$app/Contents/MacOS/drawcraft-cli"
 probe="$2"
 
 require_provider() {
@@ -17,8 +17,8 @@ require_provider() {
   fi
 }
 
-require_provider ai.storyteller.vectorcraft.thumbnail VectorCraftThumbnail
-require_provider ai.storyteller.vectorcraft.preview VectorCraftPreview
+require_provider dev.draftcraft.drawcraft.thumbnail DRAWCraftThumbnail
+require_provider dev.draftcraft.drawcraft.preview DRAWCraftPreview
 
 fixtures="$(mktemp -d "${TMPDIR:-/tmp}/vc-finder-fixtures.XXXXXX")"
 trap 'rm -rf "$fixtures"' EXIT

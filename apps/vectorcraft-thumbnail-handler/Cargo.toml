@@ -1,6 +1,6 @@
 [package]
 name = "vectorcraft-thumbnail-handler"
-description = "Windows Explorer thumbnail handler for VectorCraft documents and templates"
+description = "Windows Explorer thumbnail handler for DRAWCraft documents"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,9 +11,11 @@ workspace = true
 
 # A COM server DLL that Explorer loads; on other systems it builds the parts the tests check.
 [lib]
+# The DLL's file name: drawcraft_thumbnail_handler.dll. Nothing links it as a Rust library.
+name = "drawcraft_thumbnail_handler"
 crate-type = ["cdylib"]
 
-# PNG decoding of the picture `vectorcraft-cli thumbnail` writes. MIT OR Apache-2.0.
+# PNG decoding of the picture `drawcraft-cli thumbnail` writes. MIT OR Apache-2.0.
 [dependencies]
 png = "0.18"
 

@@ -141,7 +141,7 @@ pub fn keep_grant_keys_in_memory() {
 
 /// Keep the key in the system's key store: Keychain on macOS, Credential Manager on Windows, the
 /// Secret Service on Linux and the BSDs, as the generic secret `hmac-sha256-v1` of the service
-/// `org.storytold.vectorcraft.plugin-grants`.
+/// `dev.draftcraft.drawcraft.plugin-grants`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn use_os_grant_keys() {
     set_grant_key_store(Some(Arc::new(OsGrantKeys::default())));
@@ -286,7 +286,7 @@ impl Default for OsGrantKeys {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl OsGrantKeys {
-    const SERVICE: &str = "org.storytold.vectorcraft.plugin-grants";
+    const SERVICE: &str = "dev.draftcraft.drawcraft.plugin-grants";
     const ACCOUNT: &str = "hmac-sha256-v1";
 
     /// The system's key store: the connection made before, else a new one.
@@ -420,7 +420,7 @@ impl GrantKeyStore for OsGrantKeys {
     }
 }
 
-/// `vectorcraft-plugin-grant-key.lock` in a folder of this user's own, locked until the file is
+/// `dev.draftcraft.drawcraft.plugin-grant-key.lock` in a folder of this user's own, locked until the file is
 /// dropped, waiting while another process holds it: `%LOCALAPPDATA%` on Windows, the temporary
 /// folder on macOS, `$XDG_RUNTIME_DIR` elsewhere. An error when there is no such folder or the file
 /// can't be locked: no key is made then.
@@ -439,7 +439,7 @@ fn creation_lock() -> Result<std::fs::File, KeyStoreError> {
         .truncate(false)
         .read(true)
         .write(true)
-        .open(dir.join("vectorcraft-plugin-grant-key.lock"))
+        .open(dir.join("dev.draftcraft.drawcraft.plugin-grant-key.lock"))
         .map_err(|e| KeyStoreError(format!("can't open the key's lock ({e})")))?;
     file.lock().map_err(|e| KeyStoreError(format!("can't lock the key's lock ({e})")))?;
     Ok(file)

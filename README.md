@@ -146,8 +146,8 @@ cd apps/vectorcraft-web && trunk build --release            # web build → dist
 cargo xtask ci                                              # fmt, clippy, tests, layering, wasm, vendor names
 ```
 
-The crates, binaries and packages keep VectorCraft's names (`vectorcraft-*`) so that DRAWCraft can keep taking
-VectorCraft's releases; the product name, icon and file extension are DRAWCraft's. Fonts, graphics processors and
+The crates and Cargo packages keep VectorCraft's names (`vectorcraft-*`) so that DRAWCraft can keep taking
+VectorCraft's releases; the programs (`drawcraft`, `drawcraft-cli`), product name, icon and file extension are DRAWCraft's. Fonts, graphics processors and
 Wayland: see [`docs/development.md`](docs/development.md).
 
 ### Use it from Claude Code and other agents
@@ -156,14 +156,14 @@ For the open window, turn on *Let AI agents use this window* and Allow Agent Con
 Integrations, then register the CLI by its absolute path:
 
 ```sh
-claude mcp add drawcraft -- /absolute/path/to/vectorcraft-cli mcp
+claude mcp add drawcraft -- /absolute/path/to/drawcraft-cli mcp
 ```
 
 To run without a window and keep the agent to one project's files, give both folders, as existing absolute
 paths:
 
 ```sh
-claude mcp add drawcraft-headless -- /absolute/path/to/vectorcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
+claude mcp add drawcraft-headless -- /absolute/path/to/drawcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
 The details are in [`docs/mcp.md`](docs/mcp.md) and [`docs/control-protocol.md`](docs/control-protocol.md).

@@ -8,7 +8,7 @@ installers for macOS, Windows, Linux (including Flatpak bundles and a RISC-V tar
 publishes it.
 
 User-facing names say **VectorCraft**. Files, binaries and ids stay lowercase
-(`vectorcraft-<version>-<platform>-<arch>.<ext>`, `ai.storyteller.vectorcraft`).
+(`drawcraft-<version>-<platform>-<arch>.<ext>`, `dev.draftcraft.drawcraft`).
 
 ## Cutting a release
 
@@ -52,19 +52,19 @@ the host Flatpak interface, and read-only access to the shared version choices.
 
 | Platform | Artifacts | Built on |
 |---|---|---|
-| macOS 11+ (universal: Apple silicon and Intel) | `vectorcraft-<v>-macos-universal.dmg`, `vectorcraft-cli-<v>-macos-universal.zip` | `macos-15` |
-| Windows x64 | `vectorcraft-<v>-windows-x64.msi`, `vectorcraft-<v>-windows-x64-portable.zip` | `windows-latest` |
-| Windows x86 (32-bit) | `vectorcraft-<v>-windows-x86.msi`, `vectorcraft-<v>-windows-x86-portable.zip` | `windows-latest` |
-| Windows on ARM64 | `vectorcraft-<v>-windows-arm64.msi`, `vectorcraft-<v>-windows-arm64-portable.zip` | `windows-latest` (cross-compiled) |
-| Linux x86_64 | `vectorcraft-<v>-linux-x86_64.{AppImage,deb,rpm,tar.gz}` | `ubuntu-22.04` |
-| Linux aarch64 | `vectorcraft-<v>-linux-aarch64.{AppImage,deb,rpm,tar.gz}` | `ubuntu-22.04-arm` |
-| Linux riscv64 | `vectorcraft-<v>-linux-riscv64.tar.gz` (cross-compiled, glibc >= 2.39; CLI smoke-tested under QEMU) | `ubuntu-24.04` |
-| Linux AppImage updates | `vectorcraft-<v>-linux-{x86_64,aarch64}.AppImage.zsync` | with the AppImages |
-| Flatpak x86_64, aarch64 | `vectorcraft-<v>-linux-{x86_64,aarch64}.flatpak` | `ubuntu-24.04`, `ubuntu-24.04-arm` (repackages the Linux tarball) |
-| FreeBSD 15.1+ x86_64 | `vectorcraft-<v>-freebsd-x86_64.tar.gz` | a FreeBSD 15.1 VM on `ubuntu-latest` |
-| Web | `vectorcraft-web-<v>.zip`, a static site (see [`packaging/web/README.md`](../packaging/web/README.md)) | `ubuntu-latest` |
+| macOS 11+ (universal: Apple silicon and Intel) | `drawcraft-<v>-macos-universal.dmg`, `drawcraft-cli-<v>-macos-universal.zip` | `macos-15` |
+| Windows x64 | `drawcraft-<v>-windows-x64.msi`, `drawcraft-<v>-windows-x64-portable.zip` | `windows-latest` |
+| Windows x86 (32-bit) | `drawcraft-<v>-windows-x86.msi`, `drawcraft-<v>-windows-x86-portable.zip` | `windows-latest` |
+| Windows on ARM64 | `drawcraft-<v>-windows-arm64.msi`, `drawcraft-<v>-windows-arm64-portable.zip` | `windows-latest` (cross-compiled) |
+| Linux x86_64 | `drawcraft-<v>-linux-x86_64.{AppImage,deb,rpm,tar.gz}` | `ubuntu-22.04` |
+| Linux aarch64 | `drawcraft-<v>-linux-aarch64.{AppImage,deb,rpm,tar.gz}` | `ubuntu-22.04-arm` |
+| Linux riscv64 | `drawcraft-<v>-linux-riscv64.tar.gz` (cross-compiled, glibc >= 2.39; CLI smoke-tested under QEMU) | `ubuntu-24.04` |
+| Linux AppImage updates | `drawcraft-<v>-linux-{x86_64,aarch64}.AppImage.zsync` | with the AppImages |
+| Flatpak x86_64, aarch64 | `drawcraft-<v>-linux-{x86_64,aarch64}.flatpak` | `ubuntu-24.04`, `ubuntu-24.04-arm` (repackages the Linux tarball) |
+| FreeBSD 15.1+ x86_64 | `drawcraft-<v>-freebsd-x86_64.tar.gz` | a FreeBSD 15.1 VM on `ubuntu-latest` |
+| Web | `drawcraft-web-<v>.zip`, a static site (see [`packaging/web/README.md`](../packaging/web/README.md)) | `ubuntu-latest` |
 
-`vectorcraft --version` and `vectorcraft-cli --version` print the version from `Cargo.toml`.
+`drawcraft --version` and `drawcraft-cli --version` print the version from `Cargo.toml`.
 
 **Fonts.** Every build job checks out [craft-fonts](https://github.com/storytold/craft-fonts) at a
 pinned commit (the `ref:` of its craft-fonts checkout step) and builds with `CRAFT_FONTS_DIR` and
@@ -73,7 +73,7 @@ packages install those faces, and the `assets/fonts` faces other than Source San
 `fonts` folder that the programs read at run time. Each packaging script runs
 `cargo xtask font-folder` with the packaged programs. The command writes the folder, and fails
 before writing it if any of the programs was built for a different folder. Nightly builds compile
-every face into the program (`VECTORCRAFT_EMBED_FONTS=1`). The web build
+every face into the program (`DRAWCRAFT_EMBED_FONTS=1`). The web build
 embeds only the UI font, BIZ UDPGothic Regular. The packages carry the craft-fonts fonts' licenses as
 `OFL-<family>.txt` (`copy_font_licences` in `packaging/env.sh`). Bump the pins deliberately, in every
 job at once.
@@ -83,9 +83,9 @@ The build option is in
 ### macOS
 
 `packaging/macos/package.sh` builds `aarch64-apple-darwin` and `x86_64-apple-darwin` with
-`MACOSX_DEPLOYMENT_TARGET=11.0`, joins them with `lipo` and assembles `VectorCraft.app`:
+`MACOSX_DEPLOYMENT_TARGET=11.0`, joins them with `lipo` and assembles `DRAWCraft.app`:
 
-- `Info.plist` is generated from `Info.plist.in` (bundle id `ai.storyteller.vectorcraft`,
+- `Info.plist` is generated from `Info.plist.in` (bundle id `dev.draftcraft.drawcraft`,
   `LSMinimumSystemVersion` 11.0, the version and the build commit). The icon is
   `assets/app-icon/vectorcraft.icns`. `cargo xtask bundle` fills in the same template for its
   development app.
@@ -102,9 +102,9 @@ The build option is in
   (`hdiutil create -srcfolder`, retried when a CI runner's device is busy, with an `Applications` link
   to drag onto), which is signed, notarized and stapled too; the app mounted from it must pass
   `codesign --verify --strict --deep` (#1085). Its Finder window (background, icon size and positions) comes from
-  [`packaging/macos/dmg/`](../packaging/macos/dmg/README.md), and its volume is named `VectorCraft`
+  [`packaging/macos/dmg/`](../packaging/macos/dmg/README.md), and its volume is named `DRAWCraft`
   without the version, which the window's background needs; the DMG file name keeps the version.
-- **CLI:** the universal `vectorcraft-cli` is signed the same way, zipped, and the zip is
+- **CLI:** the universal `drawcraft-cli` is signed the same way, zipped, and the zip is
   notarized. A bare executable can't hold a stapled ticket, so Gatekeeper looks the CLI's ticket up
   online the first time a downloaded copy runs.
 
@@ -123,49 +123,49 @@ so neither the MSI nor the portable zip needs the Visual C++ redistributable. Th
 to the target triple, so host build scripts aren't affected.
 
 - Before packaging, the script checks each binary's PE machine type against `-Arch` (an x64 build
-  can never ship labelled arm64), that `vectorcraft.exe` is a GUI program (no console window),
-  that `vectorcraft-cli.exe` is a console program and that `vectorcraft_thumbnail_handler.dll` is
+  can never ship labelled arm64), that `drawcraft.exe` is a GUI program (no console window),
+  that `drawcraft-cli.exe` is a console program and that `drawcraft_thumbnail_handler.dll` is
   a DLL. When the packaging process has the package's architecture, it also loads the DLL and
   checks its four COM exports.
-- **Thumbnail handler:** both packages put `vectorcraft_thumbnail_handler.dll` (the Explorer
-  thumbnail handler for `.vectorcraft`, `.drawcraft` and `.vctemplate` files) next to
-  `vectorcraft-cli.exe`, which it runs from its own folder. The MSI writes the handler's
+- **Thumbnail handler:** both packages put `drawcraft_thumbnail_handler.dll` (the Explorer
+  thumbnail handler for `.drawcraft` files; `.vectorcraft` and `.vctemplate` keep VectorCraft's) next to
+  `drawcraft-cli.exe`, which it runs from its own folder. The MSI writes the handler's
   registration under `Software\Classes` in the installation's scope and removes it on uninstall;
-  in the portable folder, `regsvr32 vectorcraft_thumbnail_handler.dll` registers it for the
+  in the portable folder, `regsvr32 drawcraft_thumbnail_handler.dll` registers it for the
   current user.
-- **Portable zip:** it ships `packaging/windows/portable.txt` beside `vectorcraft.exe`. That
-  marker (or a `VectorCraft.portable` file) switches on portable mode, as in PhotoCraft: `ui.json`
+- **Portable zip:** it ships `packaging/windows/portable.txt` beside `drawcraft.exe`. That
+  marker (or a `DRAWCraft.portable` file) switches on portable mode, as in PhotoCraft: `ui.json`
   and the folders next to it (Swatches, Graphic Styles, Fonts, Data Recovery, logs…) go to
-  `VectorCraftData\` next to the exe instead of `%APPDATA%\VectorCraft`. The first time
-  `VectorCraftData` is created, the settings already in `%APPDATA%\VectorCraft` are copied into it
+  `DRAWCraftData\` next to the exe instead of `%APPDATA%\dev.draftcraft.drawcraft`. The first time
+  `DRAWCraftData` is created, the settings already in `%APPDATA%\dev.draftcraft.drawcraft` are copied into it
   (the originals stay), so someone updating a portable zip from before the marker keeps their
   settings. If that folder isn't writable the app logs a warning and uses `%APPDATA%`. Deleting
-  `portable.txt` returns settings to the user profile (the `VectorCraftData` folder is left as it
-  is). The MSI has no marker. `VECTORCRAFT_CONFIG_DIR` still wins, `VECTORCRAFT_NO_PREFS` never
+  `portable.txt` returns settings to the user profile (the `DRAWCraftData` folder is left as it
+  is). The MSI has no marker. `DRAWCRAFT_CONFIG_DIR` still wins, `DRAWCRAFT_NO_PREFS` never
   looks for the marker, and a portable copy skips the one-time read of the old DrawCraft settings.
   The logic is in `apps/vectorcraft/src/profile.rs`. On the other platforms the marker goes where
-  the user sees the app, never inside it: on macOS next to `VectorCraft.app` (nothing is written
+  the user sees the app, never inside it: on macOS next to `DRAWCraft.app` (nothing is written
   inside the signed bundle), for an AppImage next to the `.AppImage` file (`$APPIMAGE`; the mounted
   executable's own folder is read-only). Flatpak isn't supported: `/app` is read-only and the
   sandbox has no folder "beside the app", so a Flatpak install always uses its own config folder.
-- `vectorcraft.wxs` (WiX) is a dual-scope package (per-user by default into
-  `%LOCALAPPDATA%\Programs\ArtCraft\VectorCraft`, per-machine into `Program Files\ArtCraft\VectorCraft` (`Program Files (x86)` for the 32-bit build),
+- `drawcraft.wxs` (WiX) is a dual-scope package (per-user by default into
+  `%LOCALAPPDATA%\Programs\DEV\DRAWCraft`, per-machine into `Program Files\DEV\DRAWCraft` (`Program Files (x86)` for the 32-bit build),
   see `packaging/windows/INSTALLATION.md`) with a Start Menu shortcut
-  and an App Paths entry (Win+R `vectorcraft`). Same-version upgrades are allowed, so release
+  and an App Paths entry (Win+R `drawcraft`). Same-version upgrades are allowed, so release
   candidates replace each other.
 - Double-clicking the MSI opens a setup wizard (WixUI_InstallDir without the licence page; the scope page appears only for a new full-UI install, not for
   maintenance, uninstall or reduced and silent runs):
   a scope page ("Only for me" or "Everyone on this computer"), Welcome, install folder (remembered for
-  upgrades in `HKLM` or `HKCU\Software\VectorCraft\InstallDir` according to scope),
+  upgrades in `HKLM` or `HKCU\Software\DRAWCraft\InstallDir` according to scope),
   Shortcuts (a ticked "Create a desktop shortcut" box), Ready, a progress page, and a Finish page
   that says where to find the app, with a ticked "Launch VectorCraft" box. The pages name the full
-  version (`vectorcraft.en-us.wxl`). `package.ps1` draws the wizard's banner and side bitmaps from
+  version (`drawcraft.en-us.wxl`). `package.ps1` draws the wizard's banner and side bitmaps from
   the app icon, so no WiX stock art ships. `msiexec /qn` still installs silently, with the desktop
   shortcut unless `INSTALLDESKTOPSHORTCUT=""` is passed. Building needs the WiX UI and Util
   extensions: `wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2`.
 - The ARM64 build is cross-compiled on the x64 runner. `.github/workflows/windows-arm64.yml`
   installs that MSI on a Windows 11 ARM64 runner, checks that both installed programs are ARM64,
-  runs `vectorcraft-cli --version` natively and uninstalls.
+  runs `drawcraft-cli --version` natively and uninstalls.
 - **Signing:** `packaging/windows/sign.ps1` signs both `.exe` files and then the `.msi` with
   `signtool` (SHA-256, RFC 3161 timestamp), using whichever material is present:
   1. a `.pfx` certificate (`WINDOWS_CERTIFICATE`, base64, and `WINDOWS_CERTIFICATE_PASSWORD`), or
@@ -187,7 +187,7 @@ AppStream metainfo, the MIME type for VectorCraft documents, the icons and the l
 PSB, `.ps` PostScript, Targa, PCX, Pixar, JPEG 2000, HEIC/HEIF, JPEG XL, CDR, CMX, PICT and
 `.pcraft`, so file managers list VectorCraft under Open With for them. DWG drawings and HP-GL plot
 files are listed too.
-`ai.storyteller.vectorcraft.mime.xml` declares the types that shared-mime-info lacks: VectorCraft
+`dev.draftcraft.drawcraft.mime.xml` declares the types that shared-mime-info lacks: VectorCraft
 documents and templates, `.ait` templates, Affinity files (`application/x-affinity`), `.dws` and
 `.dwt` DWG files (subtypes of `image/vnd.dwg`), and `.plt`, `.hgl` and `.hpg` HP-GL plot files
 (`application/x-hpgl-plot`, a subtype of `application/vnd.hp-hpgl`). An `.af` file gets the
@@ -219,23 +219,23 @@ Before publishing a Linux release:
 **RISC-V.** The `linux-riscv64` job cross-compiles `riscv64gc-unknown-linux-gnu` on `ubuntu-24.04`
 against riscv64 libraries from ports.ubuntu.com (so the floor there is glibc 2.39) and runs
 `package.sh --formats tar` with `CROSS_ARCH`, `CROSS_TARGET`, `CROSS_COMPILE` and
-`EMULATOR=qemu-riscv64` set: a `.tar.gz` only, with `vectorcraft-cli --version` run under QEMU.
+`EMULATOR=qemu-riscv64` set: a `.tar.gz` only, with `drawcraft-cli --version` run under QEMU.
 
 **AppImage updates.** Each AppImage embeds the update information
-`gh-releases-zsync|storytold|vectorcraft|latest|vectorcraft-*-linux-<arch>.AppImage.zsync`
+`gh-releases-zsync|DraftCraft-DEV|DRAWCraft|latest|drawcraft-*-linux-<arch>.AppImage.zsync`
 (appimagetool `-u`), and `package.sh` writes the matching `.zsync` beside it when `zsyncmake` (the
 `zsync` package) is installed. [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate)
 and AppImageLauncher then download only the changed blocks from the newest published,
 non-pre-release release. The job checks both are there.
 
 **AppImage entry point.** `packaging/linux/AppRun` is the AppImage's `AppRun` in stable and Nightly
-builds. A leading `--cli` starts the bundled `usr/bin/vectorcraft-cli` with the remaining
-arguments, and so does a symlink to the AppImage named `vectorcraft-cli` (the AppImage runtime
+builds. A leading `--cli` starts the bundled `usr/bin/drawcraft-cli` with the remaining
+arguments, and so does a symlink to the AppImage named `drawcraft-cli` (the AppImage runtime
 passes that name in `ARGV0`). The AppImage runtime handles its own `--appimage-*` options before
-`AppRun`. Every other invocation that reaches `AppRun` starts `usr/bin/vectorcraft` with its
+`AppRun`. Every other invocation that reaches `AppRun` starts `usr/bin/drawcraft` with its
 arguments unchanged: the GUI, or in a Nightly the launcher `nightly-launch.sh`. A Nightly CLI uses the
-Nightly profile folder as `VECTORCRAFT_CONFIG_DIR` unless the caller set one, as the deb/rpm's
-`vectorcraft-nightly-cli` does. When this CLI starts the GUI through the AppImage, `AppRun` clears
+Nightly profile folder as `DRAWCRAFT_CONFIG_DIR` unless the caller set one, as the deb/rpm's
+`drawcraft-nightly-cli` does. When this CLI starts the GUI through the AppImage, `AppRun` clears
 the profile folder override it set for the CLI. `packaging/linux/apprun-tests.py` checks
 the dispatch with stand-in binaries, and `packaging/check-app-specific.sh` runs it in the
 packaging-lint workflow. After a native AppImage build, `package.sh` runs
@@ -243,10 +243,10 @@ packaging-lint workflow. After a native AppImage build, `package.sh` runs
 
 **Flatpak.** The `flatpak` jobs (x86_64 on `ubuntu-24.04`, aarch64 on `ubuntu-24.04-arm`) take the
 Linux job's tarball and repackage it with `packaging/linux/flatpak-bundle.sh` and
-`packaging/linux/flatpak/ai.storyteller.vectorcraft.bundle.yml` into a single-file bundle
-(`flatpak install --user vectorcraft-<v>-linux-<arch>.flatpak`), then install it and run
-`vectorcraft-cli --version` in the sandbox. No Rust build happens there, so the bundle carries the
-same binaries as the AppImage. `packaging/linux/flatpak/ai.storyteller.vectorcraft.yml` is the
+`packaging/linux/flatpak/dev.draftcraft.drawcraft.bundle.yml` into a single-file bundle
+(`flatpak install --user drawcraft-<v>-linux-<arch>.flatpak`), then install it and run
+`drawcraft-cli --version` in the sandbox. No Rust build happens there, so the bundle carries the
+same binaries as the AppImage. `packaging/linux/flatpak/dev.draftcraft.drawcraft.yml` is the
 from-source manifest for a Flathub submission (its header says how to build it); packaging-lint
 keeps the runtime and sandbox permissions of the two manifests identical.
 
@@ -255,7 +255,7 @@ keeps the runtime and sandbox permissions of the two manifests identical.
 The shared release workflow builds in a FreeBSD 15.1 VM on `ubuntu-latest`.
 Prebuilt archives target FreeBSD 15.1 or newer, not FreeBSD 14.x. `packaging/freebsd/package.sh` writes a
 `/usr/local`-style tree; users install it with
-`tar -xzf vectorcraft-*-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local`.
+`tar -xzf drawcraft-*-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local`.
 
 ### Web
 

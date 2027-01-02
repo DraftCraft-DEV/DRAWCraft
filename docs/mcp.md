@@ -1,10 +1,10 @@
 # VectorCraft MCP server
 
-> **Last updated:** 2026-12-18 · **Change:** `text.setFormat {composer}` and paragraph styles also take `balanced` and `standardBalanced`; existing values and responses unchanged; previously: `pattern.options {proportional}` keeps the tile's proportions when only `width` or `height` is given (#8566); previously: the open window takes agents again without the suite's `AI-MCP` flag: *Let AI agents use this window* in Preferences › AI Integrations (off by default) lets plain `vectorcraft-cli mcp` reach it; [Install and register](#install-and-register) sets up the open window and a headless server with both automation roots. Previously: plain `vectorcraft-cli mcp` finds the open window through the ArtCraft Launcher's AI agents switch (no port or token to configure), `--when-closed`, the `agent_folders` tool, Preferences › AI Integrations and `prefs.agents`; `--connect` is deprecated. Previously: Anchor Inspector: canceled Corner and Shared Edge option edits restore their opening values; previously: Production Preflight command and report coverage; previously: `text.setFormat {composer}` and paragraph styles also take `standardSingleLine` and `standardEveryLine` (#4935); existing values and responses unchanged. Previously: Pencil ignores Smart Guides and Snap to Point and shows no Smart Guides, #7252; no response-shape change. Previously: Pencil continuation, straight-line and closing cursors; scores and estimates unchanged; no response-shape change. Previously: Snap to Point with Smart Guides off draws no Smart Guides labels or lines, #7250; no response-shape change. Previously: Envelopes: a top object's side whose pieces are all one curve split at anchors follows that curve's parameter (#7097); existing response shapes retained.
+> **Last updated:** 2026-12-18 · **Change:** `text.setFormat {composer}` and paragraph styles also take `balanced` and `standardBalanced`; existing values and responses unchanged; previously: `pattern.options {proportional}` keeps the tile's proportions when only `width` or `height` is given (#8566); previously: the open window takes agents again without the suite's `AI-MCP` flag: *Let AI agents use this window* in Preferences › AI Integrations (off by default) lets plain `drawcraft-cli mcp` reach it; [Install and register](#install-and-register) sets up the open window and a headless server with both automation roots. Previously: plain `drawcraft-cli mcp` finds the open window through the ArtCraft Launcher's AI agents switch (no port or token to configure), `--when-closed`, the `agent_folders` tool, Preferences › AI Integrations and `prefs.agents`; `--connect` is deprecated. Previously: Anchor Inspector: canceled Corner and Shared Edge option edits restore their opening values; previously: Production Preflight command and report coverage; previously: `text.setFormat {composer}` and paragraph styles also take `standardSingleLine` and `standardEveryLine` (#4935); existing values and responses unchanged. Previously: Pencil ignores Smart Guides and Snap to Point and shows no Smart Guides, #7252; no response-shape change. Previously: Pencil continuation, straight-line and closing cursors; scores and estimates unchanged; no response-shape change. Previously: Snap to Point with Smart Guides off draws no Smart Guides labels or lines, #7250; no response-shape change. Previously: Envelopes: a top object's side whose pieces are all one curve split at anchors follows that curve's parameter (#7097); existing response shapes retained.
 >
 > Tech Circuit update (2026-11-14): three original procedural brushes; ten built-in brush libraries (G5).
 
-`vectorcraft-cli mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio
+`drawcraft-cli mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio
 (newline-delimited JSON-RPC 2.0; see [Protocol](#protocol) for version negotiation). Agents use it to
 draw, inspect and look at VectorCraft documents.
 
@@ -12,9 +12,9 @@ It has three ways to run:
 
 | Mode | How | What works |
 |---|---|---|
-| **Open window** | `vectorcraft-cli mcp` while agents may use VectorCraft: *Let AI agents use this window* and *Allow Agent Control* on in *Edit › Preferences › AI Integrations* (see [Agents in the open window](#agents-in-the-open-window)); `--automation-read-root` or `--automation-write-root` make it headless instead | Everything. Each tool call goes to the open VectorCraft window, so you watch the app change live. |
-| **Headless** | `vectorcraft-cli mcp --headless` or with automation roots, or plain `mcp` while agents may not use the open window | An in-process engine session with a CPU renderer. Everything except the UI-only tools (`inspect_ui` or `ui_inspect`, `type_text`, `answer_dialog`, `open_panel`, `screenshot {window:true}` or `ui_screenshot`). |
-| **Remote** (deprecated) | `vectorcraft-cli mcp --connect 127.0.0.1:7979` with an [explicit loopback connection](#explicit-loopback-connection-deprecated) | Everything, over the [control protocol](control-protocol.md). `--connect` prints a deprecation line and goes away in a later release. |
+| **Open window** | `drawcraft-cli mcp` while agents may use VectorCraft: *Let AI agents use this window* and *Allow Agent Control* on in *Edit › Preferences › AI Integrations* (see [Agents in the open window](#agents-in-the-open-window)); `--automation-read-root` or `--automation-write-root` make it headless instead | Everything. Each tool call goes to the open VectorCraft window, so you watch the app change live. |
+| **Headless** | `drawcraft-cli mcp --headless` or with automation roots, or plain `mcp` while agents may not use the open window | An in-process engine session with a CPU renderer. Everything except the UI-only tools (`inspect_ui` or `ui_inspect`, `type_text`, `answer_dialog`, `open_panel`, `screenshot {window:true}` or `ui_screenshot`). |
+| **Remote** (deprecated) | `drawcraft-cli mcp --connect 127.0.0.1:7979` with an [explicit loopback connection](#explicit-loopback-connection-deprecated) | Everything, over the [control protocol](control-protocol.md). `--connect` prints a deprecation line and goes away in a later release. |
 
 Logs go to stderr; stdout carries only protocol messages.
 
@@ -33,7 +33,7 @@ the closed-app choice as well. VectorCraft writes no MCP client configuration of
 
 While agents may use VectorCraft, the open window serves its control channel on loopback and publishes
 `agent-connection.json` (port, process id, token file) in its settings folder; the token stays in
-`agent-control.token` there, readable by the user only. Plain `vectorcraft-cli mcp` reads that file before every tool
+`agent-control.token` there, readable by the user only. Plain `drawcraft-cli mcp` reads that file before every tool
 call and authenticates with the challenge handshake (the window proves it holds the token first; the token
 itself never crosses the wire). So no port or token goes into a client's configuration, the app may be
 opened after the MCP session started, and it may quit or restart while the session goes on. When agents may
@@ -41,7 +41,7 @@ no longer use it (*Let AI agents use this window* or Allow Agent Control off, or
 the window stops listening and removes the file.
 
 Every file an agent's request opens or saves in the window stays inside the agent folders: those set in
-*Edit › Preferences › AI Integrations*, or `Documents/ArtCraft/Agents/VectorCraft` when none is set (made when
+*Edit › Preferences › AI Integrations*, or `Documents/ArtCraft/Agents/DRAWCraft` when none is set (made when
 first used). A request outside them is refused, as with `--automation-read-root`. The person at the keyboard
 is not confined. The `agent_folders` tool tells the agent which folders it may use.
 
@@ -79,7 +79,7 @@ the window serves that channel for the whole run instead, and the page says so.
 
 Effect ids from `effect.list` / `apply_effect` / `vectorcraft://effect/{id}` (for example `warp.arc`, `blur.gaussian`, `threeD.revolve`, `adjust.hueSaturation`, `addon.path.dashes`, `addon.color.halftone`) are not command ids. Apply one with `effect.apply` or the `apply_effect` tool; do not pass an effect id to `command_run`. Path Effects keep the `addon.path.*` effect ids; the Path Tools add-on's *commands* are `addon.pathtools.*`.
 
-A release `vectorcraft-cli` on `PATH` can lag the checkout. Prefer `VECTORCRAFT_EMBED_FONTS=1 cargo install --path apps/vectorcraft-cli --locked` (see [From a checkout](#from-a-checkout)) and put `$CARGO_HOME/bin` first in the MCP client's environment, or set the client's `command` to that binary's absolute path (#6460).
+A release `drawcraft-cli` on `PATH` can lag the checkout. Prefer `DRAWCRAFT_EMBED_FONTS=1 cargo install --path apps/vectorcraft-cli --locked` (see [From a checkout](#from-a-checkout)) and put `$CARGO_HOME/bin` first in the MCP client's environment, or set the client's `command` to that binary's absolute path (#6460).
 
 ## Create a font from artboards
 
@@ -718,7 +718,7 @@ queries; it has no canvas on which to draw decorations.
 
 ## Install and register
 
-The MCP client starts the server itself: register `vectorcraft-cli` by its absolute path as the server's
+The MCP client starts the server itself: register `drawcraft-cli` by its absolute path as the server's
 command, with the arguments below. Nothing else needs to run first. There are two setups.
 
 ### The open window
@@ -729,16 +729,16 @@ command, with the arguments below. Nothing else needs to run first. There are tw
 2. Register plain `mcp`, with no folders and no `--headless`:
 
 ```sh
-claude mcp add vectorcraft -- /absolute/path/to/vectorcraft-cli mcp
+claude mcp add drawcraft -- /absolute/path/to/drawcraft-cli mcp
 ```
 
 ```json
-{"mcpServers": {"vectorcraft": {"command": "/absolute/path/to/vectorcraft-cli", "args": ["mcp"]}}}
+{"mcpServers": {"drawcraft": {"command": "/absolute/path/to/drawcraft-cli", "args": ["mcp"]}}}
 ```
 
 Every tool call then goes to the open window, found through `agent-connection.json` in VectorCraft's settings
 folder: no port or token goes into the client's configuration. The agent's files stay in the agent folders,
-`Documents/ArtCraft/Agents/VectorCraft` by default; the `agent_folders` tool names them. While VectorCraft is
+`Documents/ArtCraft/Agents/DRAWCraft` by default; the `agent_folders` tool names them. While VectorCraft is
 closed, plain `mcp` opens it and waits for it; `--when-closed headless` or `--when-closed error` changes that
 for one server. See [Agents in the open window](#agents-in-the-open-window).
 
@@ -749,11 +749,11 @@ never reaches the window, and refuses every file outside those folders (see [Con
 access](#confining-file-access)):
 
 ```sh
-claude mcp add vectorcraft-headless -- /absolute/path/to/vectorcraft-cli mcp --automation-read-root /absolute/path/to/project --automation-write-root /absolute/path/to/project/out
+claude mcp add drawcraft-headless -- /absolute/path/to/drawcraft-cli mcp --automation-read-root /absolute/path/to/project --automation-write-root /absolute/path/to/project/out
 ```
 
 ```json
-{"mcpServers": {"vectorcraft-headless": {"command": "/absolute/path/to/vectorcraft-cli",
+{"mcpServers": {"drawcraft-headless": {"command": "/absolute/path/to/drawcraft-cli",
   "args": ["mcp", "--automation-read-root", "/absolute/path/to/project", "--automation-write-root", "/absolute/path/to/project/out"]}}}
 ```
 
@@ -762,27 +762,27 @@ claude mcp add vectorcraft-headless -- /absolute/path/to/vectorcraft-cli mcp --a
 From the repository root, with Rust 1.100+ and the platform's source-build prerequisites installed:
 
 ```sh
-VECTORCRAFT_EMBED_FONTS=1 cargo install --path apps/vectorcraft-cli --locked
+DRAWCRAFT_EMBED_FONTS=1 cargo install --path apps/vectorcraft-cli --locked
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-$env:VECTORCRAFT_EMBED_FONTS = '1'
+$env:DRAWCRAFT_EMBED_FONTS = '1'
 cargo install --path apps/vectorcraft-cli --locked
-Remove-Item Env:VECTORCRAFT_EMBED_FONTS
+Remove-Item Env:DRAWCRAFT_EMBED_FONTS
 ```
 
-In Command Prompt, run `set VECTORCRAFT_EMBED_FONTS=1`, the same `cargo install` command, and then
-`set VECTORCRAFT_EMBED_FONTS=`. A release packaged in the same shell needs the variable unset.
+In Command Prompt, run `set DRAWCRAFT_EMBED_FONTS=1`, the same `cargo install` command, and then
+`set DRAWCRAFT_EMBED_FONTS=`. A release packaged in the same shell needs the variable unset.
 
-`VECTORCRAFT_EMBED_FONTS=1` compiles the fonts into the CLI. Without it, the installed CLI reads them
-from the checkout's build folder and loses them when that folder is cleaned. The CLI's absolute path is then `$CARGO_HOME/bin/vectorcraft-cli` (`~/.cargo/bin/vectorcraft-cli` when
-`CARGO_HOME` is unset, `%USERPROFILE%\.cargo\bin\vectorcraft-cli.exe` on Windows), or the `bin` directory of
+`DRAWCRAFT_EMBED_FONTS=1` compiles the fonts into the CLI. Without it, the installed CLI reads them
+from the checkout's build folder and loses them when that folder is cleaned. The CLI's absolute path is then `$CARGO_HOME/bin/drawcraft-cli` (`~/.cargo/bin/drawcraft-cli` when
+`CARGO_HOME` is unset, `%USERPROFILE%\.cargo\bin\drawcraft-cli.exe` on Windows), or the `bin` directory of
 `--root`, `CARGO_INSTALL_ROOT` or Cargo's `install.root` when you set one. Write it out in full in the client's
 configuration, not as `~` or `$HOME`. Cargo installs a binary, not a symlink into `target/`, so it survives
 `cargo clean`; re-run the install command after updating the checkout. Installing does not start or register
-a server. A release build works too: register `target/release/vectorcraft-cli` by its absolute path, and
+a server. A release build works too: register `target/release/drawcraft-cli` by its absolute path, and
 rebuild after updating. For the open window, run the desktop app from the same checkout:
 `cargo run --release -p vectorcraft`.
 
@@ -791,33 +791,33 @@ If a client reports `ENOENT` or "Executable not found", the configured path is w
 
 ### From an installed release
 
-The release packages ship `vectorcraft-cli` alongside the desktop app, so no build is needed:
+The release packages ship `drawcraft-cli` alongside the desktop app, so no build is needed:
 
 | Install | CLI |
 |---|---|
-| Windows (MSI) | `%LOCALAPPDATA%\Programs\ArtCraft\VectorCraft\vectorcraft-cli.exe` by default (`C:\Program Files\ArtCraft\VectorCraft\vectorcraft-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
-| Linux (deb, rpm) | `/usr/bin/vectorcraft-cli` |
-| Linux (Flatpak) | `/app/bin/vectorcraft-cli` inside the sandbox, run with `flatpak run --command=vectorcraft-cli ai.storyteller.vectorcraft` |
-| macOS | `VectorCraft.app/Contents/MacOS/vectorcraft-cli`, beside the app, where the ArtCraft Launcher finds it (`/Applications/VectorCraft.app` by default), or the separate `vectorcraft-cli-<version>-macos-<arch>.zip` release asset |
+| Windows (MSI) | `%LOCALAPPDATA%\Programs\DEV\DRAWCraft\drawcraft-cli.exe` by default (`C:\Program Files\DEV\DRAWCraft\drawcraft-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
+| Linux (deb, rpm) | `/usr/bin/drawcraft-cli` |
+| Linux (Flatpak) | `/app/bin/drawcraft-cli` inside the sandbox, run with `flatpak run --command=drawcraft-cli dev.draftcraft.drawcraft` |
+| macOS | `DRAWCraft.app/Contents/MacOS/drawcraft-cli`, beside the app, where the ArtCraft Launcher finds it (`/Applications/DRAWCraft.app` by default), or the separate `drawcraft-cli-<version>-macos-<arch>.zip` release asset |
 
 ```sh
 # Windows (PowerShell), default install folder
-claude mcp add vectorcraft -- "$env:LOCALAPPDATA\Programs\ArtCraft\VectorCraft\vectorcraft-cli.exe" mcp
-# macOS, VectorCraft in /Applications (the default; put your own path to VectorCraft.app otherwise)
-claude mcp add vectorcraft -- "/Applications/VectorCraft.app/Contents/MacOS/vectorcraft-cli" mcp
+claude mcp add drawcraft -- "$env:LOCALAPPDATA\Programs\DEV\DRAWCraft\drawcraft-cli.exe" mcp
+# macOS, VectorCraft in /Applications (the default; put your own path to DRAWCraft.app otherwise)
+claude mcp add drawcraft -- "/Applications/DRAWCraft.app/Contents/MacOS/drawcraft-cli" mcp
 # Linux (deb, rpm)
-claude mcp add vectorcraft -- /usr/bin/vectorcraft-cli mcp
+claude mcp add drawcraft -- /usr/bin/drawcraft-cli mcp
 # Linux (Flatpak)
-claude mcp add vectorcraft -- flatpak run --command=vectorcraft-cli ai.storyteller.vectorcraft mcp
+claude mcp add drawcraft -- flatpak run --command=drawcraft-cli dev.draftcraft.drawcraft mcp
 # Linux (Flatpak, Nightly)
-claude mcp add vectorcraft -- flatpak run --command=vectorcraft-cli ai.storyteller.vectorcraft.nightly mcp
+claude mcp add drawcraft -- flatpak run --command=drawcraft-cli dev.draftcraft.drawcraft.nightly mcp
 ```
 
-For any other install, give the absolute path of its `vectorcraft-cli`.
+For any other install, give the absolute path of its `drawcraft-cli`.
 
 The Flatpak sees only the folders it is granted: Pictures, and a few folders read-only, not your home folder.
 Grant each folder you give as an automation root, and the agent folders (also the default one in Documents),
-before agents use them, for example `flatpak override --user --filesystem=/work/project ai.storyteller.vectorcraft`
+before agents use them, for example `flatpak override --user --filesystem=/work/project dev.draftcraft.drawcraft`
 (with the Nightly's id for the Nightly).
 
 These register the open window; add the two automation roots for a server without a window. Open VectorCraft
@@ -833,25 +833,25 @@ private token file. VectorCraft creates the file if it is missing and rejects an
 other users can access.
 
 ```sh
-vectorcraft --control 7979 --control-token-file "/absolute/path/to/control-7979.token"
+drawcraft --control 7979 --control-token-file "/absolute/path/to/control-7979.token"
 ```
 
-Pass `--control-token-file` to the desktop app. Run `vectorcraft-cli mcp --connect 127.0.0.1:7979`
-with `VECTORCRAFT_CONTROL_TOKEN_FILE` set to the same absolute path in the MCP server's environment.
-Leave `VECTORCRAFT_CONTROL_TOKEN` unset in both processes when using a file. If the CLI reports
+Pass `--control-token-file` to the desktop app. Run `drawcraft-cli mcp --connect 127.0.0.1:7979`
+with `DRAWCRAFT_CONTROL_TOKEN_FILE` set to the same absolute path in the MCP server's environment.
+Leave `DRAWCRAFT_CONTROL_TOKEN` unset in both processes when using a file. If the CLI reports
 `no control token`, check that the MCP client passed the environment variable and that the file
 contains a token, then restart the MCP server.
 
 ## Confining file access
 
 ```sh
-vectorcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
-vectorcraft-cli mcp --automation-read-root /work/project --automation-read-root /work/shared-assets \
+drawcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
+drawcraft-cli mcp --automation-read-root /work/project --automation-read-root /work/shared-assets \
   --automation-write-root /work/project/out --automation-write-root /tmp/scratch
 ```
 
 ```json
-{"mcpServers": {"vectorcraft": {"command": "vectorcraft-cli",
+{"mcpServers": {"drawcraft": {"command": "drawcraft-cli",
   "args": ["mcp", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
@@ -1108,7 +1108,7 @@ the suite) keep the agent to the folders you give it:
 
 The flags confine the headless server and imply `--headless`; `--connect` with them is an error, since
 the server would otherwise talk to an app that isn't confined. A running app confines itself: start it
-with the same flags, `vectorcraft --control 7979 --automation-read-root <dir> --automation-write-root
+with the same flags, `drawcraft --control 7979 --automation-read-root <dir> --automation-write-root
 <dir>`, and connect as usual (see [Control protocol](control-protocol.md#confining-file-access)). The
 server then writes nothing itself: `screenshot {path}` asks the app to write the file.
 
@@ -1175,7 +1175,7 @@ arguments filled in. A missing required argument is `-32602`.
 
 ```sh
 echo '{"jsonrpc":"2.0","id":1,"method":"prompts/get","params":{"name":"poster","arguments":{"brief":"a jazz festival"}}}' \
-  | vectorcraft-cli mcp --headless
+  | drawcraft-cli mcp --headless
 ```
 
 ### Resource templates
@@ -1274,7 +1274,7 @@ place. From then on the engine's own `log` records arrive as `notifications/mess
 `logger` and `data`. A `null` level turns it back off. Nothing is sent before the client asks, and
 records queued at the old level are dropped rather than replayed at the new one.
 
-Installing the logger that receives those records is `vectorcraft-cli`'s job, not the library's: a
+Installing the logger that receives those records is `drawcraft-cli`'s job, not the library's: a
 crate that installed one would override whatever logger an embedder had already set up. Embedding
 `vectorcraft-mcp` directly means calling `vectorcraft_mcp::logging::install()` yourself if you want
 log records to reach your client.
@@ -1635,7 +1635,7 @@ ends the wait, so the sampler can be shown again. The BSDs and headless sessions
 | `create_graph` | `{type?, x, y, width, height, csv? \| series?, categories?, rows?}` | The nine Illustrator graph types: column, stacked column, bar, stacked bar, line, area, scatter, pie and radar. An empty CSV cell or a `null` in `rows` is a blank value; a number in straight quotes is a label. Edit later with `graph.setData` / `graph.setType` via `run_command`. `graph.column {design, columnType: vertical\|uniform\|repeating\|sliding, each, fractions: chop\|scale}` draws the columns or bars of the series picked with Group Selection (or `seriesIndexes`, or all of them) with a graph design saved by `graph.design`; with no `design` it returns the series' current design and options. Type in the design that holds a `%` followed by two digits shows each column's value, with at least the first digit's places before the decimal point and the second digit's places after it. |
 | `text_wrap` | `{ids?, offset?, invert?, release?}` | Area type below the objects (same layer) flows around them. A type object in `ids` with another of them above it in its layer is the text to wrap, not a wrap object, so the objects and the type can be selected together. The reply has a `warning` when no area type lies below any of the wrap objects. `offset` is in points, from -1000 to 1000 (default 6). An offset outside that range or not a number, or an `invert` or `release` that is not true or false, is an error and changes nothing; `object.textWrap.make` and `object.textWrap.options` refuse the same values. |
 | `undo` / `redo` | `{}` | Many calls that change nothing record no undo step, for example `object.align` with nothing to move, `object.move` by 0 without `copy`, `path.moveAnchors` by 0, `layer.setProps` with every row already as given and `object.showAll` with nothing hidden. A save records no undo step in the saved document, also as a `command.batch` step, in a played action or in a script. Other open documents that place the saved file may refresh and record an Update Links step; a script includes that refresh in its Run Script step. `undo` (`edit.undo`) after such a call undoes the step before it. Settings that change without an undo step stay as they are when `undo` or `redo` brings back a step that did not change them: the perspective grid's view options and active plane, the grid preferences (`gridlineEvery`, `gridSubdivisions`), the export settings (`assets.settings.set`), and the current brush and symbol. A step that changed one of them, such as a perspective grid preset that shows the grid, takes that change back. The point Automatic Plane Positioning holds comes back with the step, and is let go when the active plane kept is another one. `inspect_document` lists the undo steps as `history`. `run_command` with `edit.clearHistory` removes every undo and redo step of the active document and returns `{cleared}`, the number of steps removed; the document stays as it is, and the command records no undo step. `run_command` with `edit.newDocumentFromState` and `{index?, created?}` makes a new document holding the art as it was at that state and makes it the active document, and returns `{index, title}`. `index` is a row of the History panel, with 0 the oldest state kept, and an omitted `index` uses the current state. The current row uses the confirmed art while a dialog previews, whether the caller gives its index or omits it. An `index` that names no state fails with `no history state N`, one that is not a whole number (null included) with `` `index` must be a whole number ``, and either changes nothing. `created` is File Info's created date in Unix seconds or null, and defaults to now. The new document takes the next `Untitled-N` name, is marked unsaved, has nothing selected and has no steps to undo or redo. It is out of symbol, opacity-mask and pattern editing, and the art drawn in a pattern's tile is stored in the pattern, as `object.pattern.done` stores it. The source document and its steps stay as they are, except that typing or a drag in progress is first kept as a step. When a command keeps a drag whose preview Real-time Drawing off had not applied yet (`edit.undo`, `edit.redo`, `edit.clearHistory`, `edit.newDocumentFromState` and the other commands that end a drag first), and applying that preview gives a warning, the command's result carries it as `previewWarning`, and as `warning` too when the command gives no warning of its own; the app's status bar shows `warning`. Any other command that changes the document during a tool's drag, from `run_command`, a panel or a menu, records its own undo step before the drag's. The command acts on the document without the drag's preview, and the drag then continues from the command's result: with Real-time Drawing on, the drag's preview is applied again at once, and with it off, the release applies it as before. The release records the drag's step after the command's, `undo` takes back the drag first and the command next, and Escape cancels only the drag. The drag acts on the objects it started with, so a selection the command makes (`select.all`, `edit.duplicate`) does not change what the drag moves, and the drag's release and Escape set the selection as they do without the command (with Real-time Drawing on, so does each move of the drag); a command that records no undo step, such as `select.none`, adds no step. When the command deletes or changes the art being dragged, the drag continues with the art the command left, and a drag left with nothing to change records no step. A warning or an error from the drag's preview applied again after the command is in the command's result as `previewWarning`. Typing in progress is kept as a step of its own before the command. Two cases run the command inside the drag, which then keeps the command's edit as part of its own step: a press of the Quick Pen (an edit to its path ends the path), and `object.transform` with `copy` during an Alt-drag, which copies the art as the drag's move left it. While any dialog previews, `undo`, `redo`, `edit.clearHistory`, `command.batch` and the other commands that keep a drag first cancel the dialog's preview instead of keeping it: only the dialog's OK records its values, so `undo` takes back the step before the dialog and `redo` never brings the preview back. The journal keeps a copy made on the preview so a later Paste replays with the copied art. A save (`document.save`, `file.saveAs`, `file.saveCopy`, `file.saveAsTemplate`) writes the document without the preview as a step of its own in the journal. An engine save during an unmarked dialog preview leaves the preview and edits made inside it on show. For either kind of dialog preview, the journal replays earlier buffered print, export, package, and metadata template writes before the save, including when the preview is later canceled or kept. Replaying those writes restores the clipboard and remembered settings before the next journal entry. Committing an unmarked preview keeps the full export and its destination in a recorded action. An unconfirmed Export for Screens replacement request inside a preview leaves export settings alone and is omitted from replay. Cancel takes the tentative edits back and keeps the saved document and its written dates. A dialog that runs outside commands as steps of their own previews again after an engine save. A save through the File menu or the frontend's `document.save` validates the confirmed document, cancels the preview, then applies any pending SVG Source draft. The journal keeps copies made on the preview. A validation error leaves the preview in place. After a save takes the preview off, the dialog previews again on its next frame. If a background save finishes during a later preview, Cancel keeps the written File Info dates. A preview that leaves the drawing unchanged keeps the document clean when the write finishes. A confirmed edit made during the write stays unsaved. A press on the canvas, or a tool's edit that begins during the preview (a drag or typing with the Type tool), cancels the preview first and acts on the confirmed document. The tool uses the shown selection restricted to the confirmed document and loads its inherited paints. The dialog waits to preview again or accept confirmation until the gesture and any edit it starts finish, including a cut that runs on release. A failed preview is canceled the same way. Typing at the caret such a click placed also waits. After a click that starts no edit, choosing another tool lets a later dialog keep typing in progress before it previews. Canvas Place and other edits that run directly on release get their own undo steps. Outside edits during that drag get their own undo steps as described above. Apart from the commands above that cancel or set aside a dialog's preview, a command run while a dialog's or a panel's preview is open runs inside that preview, except during an add-on dialog's preview (Object › Plug-ins, other than Edit Points Only): there a command that changes the document records its own undo step, acts on the document without the preview using the shown selection restricted to objects present in that document, and stays after the dialog's Cancel or OK. A shown selection containing only preview objects becomes empty for the command. A path whose selected anchors or segments the preview renumbered (Set Corners recut it) is left out of that selection, so Clear does not delete its points. A command that is refused leaves the dialog's selection as it was. The dialog previews again from the command's result and selection, including after a failed preview when only the selection changed. An outside selection command's selection and paint defaults stay together after Cancel or OK. `edit.copy` and the `file.*` commands other than `file.documentColorMode` and `file.place` still run on the document as the preview shows it, except that a save during a dialog live preview writes the confirmed drawing. Save As, Save a Copy and Save as Template during a panel field gesture write the drawing on show. When a command from outside the dialog then changes the document, the journal records those commands with the preview they read, before that command, as a `command.batch` that a replay runs on the preview and then takes off the document again; the copy or the written file stays. A later OK or Cancel does not record them again, and an action recorded from the journal leaves that batch out. When that command cancels an undo group holding earlier edits to the dialog's document, or a later cancel takes back the undo group the batch joined, the journal leaves the batch out, and a replay skips the copy and file writes from that batch. An undo group canceled in another document leaves the batch in the journal. The journal records a command run inside a panel's preview with that preview: OK records them together in one `command.batch`, and when Cancel or the next preview drops the command, the journal records a `command.batch` with `discard: true`, the command as its step and the preview as `preview`. A print, export, package or metadata template that the journal already wrote before a save is left out of that entry. A replay of that entry runs the step on the preview and then cancels both, so the document is put back and what the step changed outside it, such as the clipboard, stays, as in the live session. Such a batch refuses a `shape.drawTrail` or `plugin.panelEvent` step, and a preview or step that ends the preview it runs in. An action recording leaves that entry out. Canceling an undo group that has an edit drops the entry with the group's other commands, as it drops a Copy run in the group. An `edit.undoGroup.*` command run inside a panel's preview is journaled where it runs, not with the preview. A preview, or a step of a `command.batch` preview, cannot begin or end an undo group. A `discard: true` batch checks its `preview` (only `command` and `params`, and the keys its command takes) before it ends a preview that is open. The keys of a few commands, such as `flattener.preview`, are not checked, so an unknown key in their params is not refused. The batch also refuses, before it ends the open preview, a command id that no command has, in `preview`, in the steps of a `command.batch` preview or in `commands`, unless a `plugin.*` command runs before it, and a `fileAccess`, `requireSavePath` or `standalonePaints` that is not true or false, on the batch or on a step in `commands` (a `fileAccess` of `null` reads as left out). A batch refused by these checks, for a step it does not accept or for `artboard`, leaves the open preview as it was. A failure when the preview or a step runs comes after the batch has ended the open preview: a preview or a step that fails, ends the preview it runs in (such as `edit.clearHistory`) or switches documents, and an unknown command id after a `plugin.*` command. The batch has then already kept that preview as a step, or canceled it when it was a dialog's live preview or could not be applied again, and the failure does not reopen it. During an add-on dialog's preview, `file.place` adds its art to the document without the preview, as a step of its own that stays after Cancel. While the Type tool edits type, `undo` and `redo` put its caret, with no characters selected, at the end of the text the step changed: after the text it puts back or retypes, or where the text it takes out was. A step that changes no characters, such as a formatting change, leaves the caret and the selection where they are. A `pointer_gesture` held between its `down` and its `up` whose tool edits only on the release (the Blob Brush, the Eraser, the Knife, the Shape Builder) is dropped by a successful `undo` or `redo`, also one inside `command.batch`: its release edits nothing, so the steps to redo stay. This also applies to a Type frame dragged on blank canvas while typing in another text object. Selection-only drags, including Selection, Direct Selection, and Group Selection marquees, and drags that only update a readout or crop box can finish after the history step. A drag that previews its edit is kept as its own step and undone first, as before. |
-| `agent_folders` | `{}` | Where VectorCraft opens and saves files for this session: `{read_folder, write_folder}`, each a path or `null`. In the open window, the agent folders the window enforces: those of Preferences › AI Integrations (`Documents/ArtCraft/Agents/VectorCraft` for an empty one), or `null` for both when a saved folder can't be used (a deleted folder, a file) and the window refuses every file (a window from before `agent.folders` was added answers with the saved folders, even one it can't use); in a headless session started for agents, the folders it was confined to (`read_folders` / `write_folders` list them all when a kind has several); a session started without automation roots answers `unrestricted: true`. An app reached with the deprecated `--connect` answers an error: its own `--automation-*-root` flags, if any, confine it. |
+| `agent_folders` | `{}` | Where VectorCraft opens and saves files for this session: `{read_folder, write_folder}`, each a path or `null`. In the open window, the agent folders the window enforces: those of Preferences › AI Integrations (`Documents/ArtCraft/Agents/DRAWCraft` for an empty one), or `null` for both when a saved folder can't be used (a deleted folder, a file) and the window refuses every file (a window from before `agent.folders` was added answers with the saved folders, even one it can't use); in a headless session started for agents, the folders it was confined to (`read_folders` / `write_folders` list them all when a kind has several); a session started without automation roots answers `unrestricted: true`. An app reached with the deprecated `--connect` answers an error: its own `--automation-*-root` flags, if any, confine it. |
 
 For `ui.dialog.*`, until the next pass closes a dialog whose OK the app accepted, it is unreachable: `"top"` names the dialog under it; with no other dialog open, `"top"` goes to Preferences when it is open, otherwise to an open Simplify or Smooth strip. Confirming or canceling a dialog it was opened from, directly or through other dialogs, is refused without setting any fields. A dialog under it that it was not opened from can still be confirmed or canceled.
 
@@ -2793,7 +2793,7 @@ Names in the editing data that aren't UTF-8 (layers, objects, artboards, colors,
 swatches, brushes, symbols, variables and data sets, and the text values of data sets) are read as Windows-1252 unless
 `document.open` takes `legacyNameEncoding`: `macintosh`, `windows-949` (also `euc-kr`), `shift_jis`, `gbk` or `big5`. An
 unknown label is refused. The `warnings` of the result name the first three such names as read and count the rest.
-`vectorcraft-cli convert --legacy-name-encoding ENC` passes it on.
+`drawcraft-cli convert --legacy-name-encoding ENC` passes it on.
 
 Opening a PDF (or `.ai`) imports every page as an artboard and layer; `document.open` takes `pages` ("2-3, 5", 1-based),
 `cropTo` (`bounding` (the art's bounds), `art`, `crop` (default), `trim`, `bleed`, `media`: the box each artboard gets;
@@ -2975,14 +2975,14 @@ Rotation) is always written as outlines, which keep the rotation; without `outli
 written as outlines, which keep the rotation, and is no longer editable text (legacy .ai text can't rotate
 characters)". An image that can't be decoded is left out of
 the file and does not show in art that is flattened or whose raster effects are expanded; `warnings` carries "an image
-couldn't be decoded and is missing from the picture" once for all such images. From the CLI: `vectorcraft-cli convert in.svg
+couldn't be decoded and is missing from the picture" once for all such images. From the CLI: `drawcraft-cli convert in.svg
 out.ai --ai-version 7 [--hidden-objects layer|omit|visible] [--transparent-images flatten|omit] [--outline-text]
 [--range R]`. `document.export`, `serialize`, `exportSelection` and `exportForScreens` refuse a `.ait` path or
 `format: "ait"` with an error that names `file.saveAsTemplate`, which writes it. The CLI's `run --export x.ait` and
 `convert in.svg out.ait` write it as `file.saveAsTemplate` does, with every artboard; `convert` refuses `--artboard`
 and `--range` for a `.ait`.
 
-`vectorcraft-cli convert in.pdf out.vectorcraft --compress` gzips the native output, the same
+`drawcraft-cli convert in.pdf out.vectorcraft --compress` gzips the native output, the same
 compression used by Preferences › File Handling › Use Compression for desktop saves. It also
 accepts `.drawcraft` output. For text diffs, omit `--compress`.
 
@@ -3248,17 +3248,17 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"draw_shape","arguments":{"shape":"ellipse","x":10,"y":10,"width":100,"height":80,"fill":"#ff0000"}}}' \
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"inspect_document","arguments":{}}}' \
-  | target/release/vectorcraft-cli mcp --headless
+  | target/release/drawcraft-cli mcp --headless
 ```
 
 ## Headless batch CLI
 
 ```sh
-vectorcraft-cli commands                          # command catalogue (JSON)
-vectorcraft-cli run --in in.svg \
+drawcraft-cli commands                          # command catalogue (JSON)
+drawcraft-cli run --in in.svg \
   --cmd select.all --cmd paint.setFill --params '{"color":"#ff0000"}' \
   --export out.svg --export out.png --scale 2
-vectorcraft-cli run --cmd file.new --params '{"width":800,"height":600}' \
+drawcraft-cli run --cmd file.new --params '{"width":800,"height":600}' \
   --cmd shape.star --params '{"cx":400,"cy":300,"radius1":200,"radius2":90}' \
   --export star.vectorcraft
 ```
@@ -3269,7 +3269,7 @@ also accepts the host commands `file.open`, `file.save`, `file.export`, `file.ex
 `tool.selectLastSelection`.
 For a filename pattern or export preset, use `document.exportForScreens`: the headless `file.exportForScreens`
 alias rejects `name` and `exportPreset`.
-`run --in`, `convert` and `info` read every format `document.open` reads (`vectorcraft-cli --help` lists them).
+`run --in`, `convert` and `info` read every format `document.open` reads (`drawcraft-cli --help` lists them).
 
 ### Steps from a file or standard input
 
@@ -3278,7 +3278,7 @@ A command line has a length limit (32,767 characters on Windows), which long par
 `--commands -` from standard input:
 
 ```sh
-vectorcraft-cli run --in sheet.vectorcraft --commands steps.json --export out.pdf
+drawcraft-cli run --in sheet.vectorcraft --commands steps.json --export out.pdf
 ```
 
 ```json
@@ -3298,8 +3298,8 @@ before anything runs, with the step's number and its entry (`entry 3`) or line (
 
 ### What a headless session remembers
 
-`vectorcraft-cli run` and the headless `mcp` server keep these between runs, in folders and files next to the
-preferences (the folder the desktop app uses, so both see the same ones; `VECTORCRAFT_CONFIG_DIR` moves it):
+`drawcraft-cli run` and the headless `mcp` server keep these between runs, in folders and files next to the
+preferences (the folder the desktop app uses, so both see the same ones; `DRAWCRAFT_CONFIG_DIR` moves it):
 
 - **Saved PDF presets** (`pdf.preset.save`, `.delete`, `.import`): one `.vcpdfpresets` file per preset in
   `PDF Presets`, written as the command runs. Presets saved earlier are there at the next start and work as
@@ -3371,11 +3371,11 @@ preferences (the folder the desktop app uses, so both see the same ones; `VECTOR
   keep RGB colors in RGB, and a linked placed document or page keeps its file's colors.
 
 Not remembered: the document, anything else. Nothing is read or written when
-`VECTORCRAFT_NO_PREFS` is set, and a server confined with `--automation-read-root` or
+`DRAWCRAFT_NO_PREFS` is set, and a server confined with `--automation-read-root` or
 `--automation-write-root` keeps nothing either (the folders are outside its roots). A file that is damaged, too large
 (a profile over 32 MB, a presets file over 1 MB) or not a valid preset or profile is skipped and logged. When the
 desktop app starts, the presets it kept in its preferences file before this folder existed are moved into it; after
-that the folder is the one place they live, so a preset deleted by `vectorcraft-cli` is gone in the app too.
+that the folder is the one place they live, so a preset deleted by `drawcraft-cli` is gone in the app too.
 
 ### Reproducible output
 
@@ -3387,7 +3387,7 @@ since the epoch records that instant instead of the clock, and the bytes repeat
 (<https://reproducible-builds.org/specs/source-date-epoch/>):
 
 ```sh
-SOURCE_DATE_EPOCH=1791208980 vectorcraft-cli run --cmd file.new --params '{}' --export out.pdf
+SOURCE_DATE_EPOCH=1791208980 drawcraft-cli run --cmd file.new --params '{}' --export out.pdf
 ```
 
 A command that takes its own date (`file.new {created}`, a save's `modified`) still wins over the
@@ -3962,7 +3962,7 @@ open isn't a step), and `$last…` from the step before. A path goes into object
 reference that names no value fails the step, so a command never runs with one left in it:
 
 ```sh
-vectorcraft-cli run --cmd file.new --params '{"width":600,"height":200}'   --cmd text.create --params '{"x":10,"y":60,"text":"plain and bold words","size":30}'   --cmd text.setRangeStyle --params '{"id":"$1.id","start":10,"end":14,"style":"Bold"}'
+drawcraft-cli run --cmd file.new --params '{"width":600,"height":200}'   --cmd text.create --params '{"x":10,"y":60,"text":"plain and bold words","size":30}'   --cmd text.setRangeStyle --params '{"id":"$1.id","start":10,"end":14,"style":"Bold"}'
 ```
 
 ### Parameter schemas
@@ -4144,7 +4144,7 @@ the included files too.
 ```
 
 ```sh
-vectorcraft-cli run --cmd script.check --params '{"path": "Tidy Layers.jsx"}'
+drawcraft-cli run --cmd script.check --params '{"path": "Tidy Layers.jsx"}'
 ```
 
 `script.run {path? | source?, module?, name?, args?, answers?, maxFuel?}` runs a JavaScript file against the open documents.
@@ -5944,7 +5944,7 @@ app's own errors, syntax errors and limits. The status bar shows a `script` mess
 ```
 
 ```sh
-vectorcraft-cli run --cmd script.run --params '{"path": "Tidy Layers.js", "args": {"margin": 12}}'
+drawcraft-cli run --cmd script.run --params '{"path": "Tidy Layers.js", "args": {"margin": 12}}'
 ```
 
 The help page https://extendscript.docsforadobe.dev/extendscript-tools-features/user-notification-dialogs/
@@ -6007,7 +6007,7 @@ range (a color key such as `"rgb 300 0 0"` is refused, not clamped), or `{kind: 
 `ui.dialog.set` and `ui.dialog.confirm` answer it as they answer any Color Picker.
 
 ```sh
-vectorcraft-cli run --cmd script.run --params '{"source": "if (confirm(\"Add a frame?\")) vc.log(prompt(\"Name\", \"Frame\"));", "answers": [{"kind": "confirm", "value": true}, {"kind": "prompt", "value": "Border"}]}'
+drawcraft-cli run --cmd script.run --params '{"source": "if (confirm(\"Add a frame?\")) vc.log(prompt(\"Name\", \"Frame\"));", "answers": [{"kind": "confirm", "value": true}, {"kind": "prompt", "value": "Border"}]}'
 ```
 
 The help pages https://extendscript.docsforadobe.dev/user-interface-tools/window-object/,
@@ -6141,7 +6141,7 @@ left, when a step names a control the dialog does not have or that cannot take i
 an error in a handler ends `show()`, with steps it did not use.
 
 ```sh
-vectorcraft-cli run --cmd script.run --params '{"source": "var w = new Window(\"dialog\", \"Frame\"); var name = w.add(\"edittext\", undefined, \"Frame\", {name: \"name\"}); w.add(\"button\", undefined, \"OK\"); w.add(\"button\", undefined, \"Cancel\"); if (w.show() == 1) vc.log(name.text);", "answers": [{"kind": "window", "value": [{"control": "name", "event": "change", "value": "Border"}, {"control": "OK", "event": "click"}]}]}'
+drawcraft-cli run --cmd script.run --params '{"source": "var w = new Window(\"dialog\", \"Frame\"); var name = w.add(\"edittext\", undefined, \"Frame\", {name: \"name\"}); w.add(\"button\", undefined, \"OK\"); w.add(\"button\", undefined, \"Cancel\"); if (w.show() == 1) vc.log(name.text);", "answers": [{"kind": "window", "value": [{"control": "name", "event": "change", "value": "Border"}, {"control": "OK", "event": "click"}]}]}'
 ```
 
 A palette is a ScriptUI window that stays open beside the documents after the script that showed it has ended, and
@@ -6225,7 +6225,7 @@ control, and a control that cannot take the event are errors, and with nobody to
 group or a drag in a document other than the active one is open.
 
 ```sh
-vectorcraft-cli run --cmd script.run --params '{"source": "#targetengine tools\nvar p = new Window(\"palette\", \"Tools\"); var go = p.add(\"button\", undefined, \"Add\"); go.onClick = function () { vc.run(\"shape.rectangle\", {x: 0, y: 0, width: 20, height: 20}); }; p.show();"}'
+drawcraft-cli run --cmd script.run --params '{"source": "#targetengine tools\nvar p = new Window(\"palette\", \"Tools\"); var go = p.add(\"button\", undefined, \"Add\"); go.onClick = function () { vc.run(\"shape.rectangle\", {x: 0, y: 0, width: 20, height: 20}); }; p.show();"}'
 ```
 
 The help pages https://extendscript.docsforadobe.dev/file-system-access/file-object/ and
@@ -6496,7 +6496,7 @@ cannot run either command.
 ```
 
 ```sh
-vectorcraft-cli run --cmd script.grants --params '{}'
+drawcraft-cli run --cmd script.grants --params '{}'
 ```
 
 Window › Script Console shows the session's script lines, oldest first: each run's start, its `$.write` and
@@ -6528,12 +6528,12 @@ an unselected line selects it. Output goes on while the panel is closed.
   line that counts them. Pass both or neither. It returns `{lines}`, which does not count that line.
 
 ```sh
-vectorcraft-cli run --cmd script.run --params '{"source": "$.writeln(\"layers: \", 3);"}'
+drawcraft-cli run --cmd script.run --params '{"source": "$.writeln(\"layers: \", 3);"}'
 ```
 
 File › Scripts lists the scripts of the `Scripts` folder next to the preferences: `~/Library/Application
-Support/VectorCraft/Scripts` on macOS, `%APPDATA%\VectorCraft\Scripts` on Windows, and
-`$XDG_CONFIG_HOME/vectorcraft/Scripts` or `~/.config/vectorcraft/Scripts` on Linux and BSD. VectorCraft does not make
+Support/dev.draftcraft.drawcraft/Scripts` on macOS, `%APPDATA%\dev.draftcraft.drawcraft\Scripts` on Windows, and
+`$XDG_CONFIG_HOME/dev.draftcraft.drawcraft/Scripts` or `~/.config/dev.draftcraft.drawcraft/Scripts` on Linux and BSD. VectorCraft does not make
 the folder: create it, and put `.js` or `.jsx` files in it. Each file is a menu item named after the file without its
 extension, and each subfolder is a submenu that holds the scripts in it. The help page
 https://helpx.adobe.com/illustrator/desktop/automate-visualize-data/automate-actions/install-and-run-scripts.html and
@@ -6571,7 +6571,7 @@ The rest of this section is VectorCraft's own rules:
   The file is read once for that check, and the text that read checked is the text that runs; its `#include` lines
   and `$.evalFile` read in the folder that read found. `script.run {path, installed: true}` runs a listed script the
   same way.
-- The web build has no Scripts folder, and neither has a run with `VECTORCRAFT_NO_PREFS` set.
+- The web build has no Scripts folder, and neither has a run with `DRAWCRAFT_NO_PREFS` set.
 
 `script.listInstalled {}` returns the same listing: `{folder, scripts: [{path, label, folders}], truncated,
 unreadable}`, with the scripts in menu order and `folders` the labels of the subfolders a script is in. `folder` is
@@ -6585,7 +6585,7 @@ leaves out the listed scripts outside the read roots.
 ```
 
 ```sh
-vectorcraft-cli run --cmd script.listInstalled --params '{}'
+drawcraft-cli run --cmd script.listInstalled --params '{}'
 ```
 
 ### Startup scripts
@@ -6593,8 +6593,8 @@ vectorcraft-cli run --cmd script.listInstalled --params '{}'
 With Preferences › General › Run Startup Scripts on (`runStartupScripts`, off by default), the `.jsx` files of the
 `Startup Scripts` folder next to the preferences run when VectorCraft starts, and again before each script chosen from
 File › Scripts, whether a listed script or Other Script…. The folder is `~/Library/Application
-Support/VectorCraft/Startup Scripts` on macOS, `%APPDATA%\VectorCraft\Startup Scripts` on Windows, and
-`$XDG_CONFIG_HOME/vectorcraft/Startup Scripts` or `~/.config/vectorcraft/Startup Scripts` on Linux and BSD.
+Support/dev.draftcraft.drawcraft/Startup Scripts` on macOS, `%APPDATA%\dev.draftcraft.drawcraft\Startup Scripts` on Windows, and
+`$XDG_CONFIG_HOME/dev.draftcraft.drawcraft/Startup Scripts` or `~/.config/dev.draftcraft.drawcraft/Startup Scripts` on Linux and BSD.
 VectorCraft does not make the folder. The scripting guide
 https://web.archive.org/web/20210515232518/https://www.adobe.com/content/dam/acom/en/devnet/illustrator/pdf/Illustrator_Scripting_Guide_cc.pdf
 (page 11) describes startup scripts as `.jsx` files that run when the application starts and each time a script is
@@ -6622,8 +6622,8 @@ The rest of this section is VectorCraft's own rules:
   in `disabled`.
 - Running the startup scripts is itself a `script.*` command, which a script cannot run, so a startup script cannot
   start another round of them. `script.run` called from automation runs alone.
-- The web build has no Startup Scripts folder, and neither has a run with `VECTORCRAFT_NO_PREFS` set.
-  `vectorcraft-cli` uses the same folder and runs it only through `script.startup.run`.
+- The web build has no Startup Scripts folder, and neither has a run with `DRAWCRAFT_NO_PREFS` set.
+  `drawcraft-cli` uses the same folder and runs it only through `script.startup.run`.
 
 `script.startup.run {reason: launch|menu, then?, maxFuel?}` runs the folder now. `then` holds `script.run`'s
 parameters for a script that runs after the startup scripts. A `then` that `script.run` would refuse, such as a
@@ -6653,7 +6653,7 @@ startup script runs before the chosen script, that reply is `{running: true, que
 then cannot start is named in the status bar.
 
 ```sh
-vectorcraft-cli run --cmd script.startup.run --params '{"reason": "launch"}'
+drawcraft-cli run --cmd script.startup.run --params '{"reason": "launch"}'
 ```
 
 ## Transparency and opacity masks
@@ -7150,7 +7150,7 @@ nothing shows. The command edits no document and adds no undo step. Scripts rais
 {...})`. A plug-in calls it through `vc_call` under the conditions in [Plug-ins](#plug-ins): API level 2, the
 `commands` and `doc.read` permissions, and `app.toast` in its `commandAllowlist`. An action recording records it as a
 step that shows the message again when the action plays, except while a drag or typing is in progress, when no
-command is recorded. A script run that fails puts the documents back, and the messages it raised still show. The headless MCP server and `vectorcraft-cli run` have no window: they keep the last 32 messages they were
+command is recorded. A script run that fails puts the documents back, and the messages it raised still show. The headless MCP server and `drawcraft-cli run` have no window: they keep the last 32 messages they were
 given and show none. These limits are VectorCraft's own values.
 
 ```json
@@ -8719,7 +8719,7 @@ already walks Image Trace. Short agent entry points:
   ```
 
   In the app, `ui.conceptVector` opens the Concept to Vector panel, which runs the same commands; Generate shows a progress bar
-  and Cancel. On the desktop it runs off the UI thread unless `VECTORCRAFT_SYNC_OPEN` is set, in which case it runs at
+  and Cancel. On the desktop it runs off the UI thread unless `DRAWCRAFT_SYNC_OPEN` is set, in which case it runs at
   once on the UI thread; the web build runs it on the UI thread one part a frame, and
   Cancel takes effect before the next part. `ui.conceptVector.generate` does what Generate does and returns
   `{running: true}` while the styles are made, else `{running: false, job}`; `ui.conceptVector.cancel` does what Cancel
@@ -9456,7 +9456,7 @@ has so many points across so many of its grid's cells that filling the grid woul
 takes up to 65,536 points.
 
 Custom bevels come from the bevels file, `Bevels.vectorcraft` next to the preferences (none on the web or in runs
-with `VECTORCRAFT_NO_PREFS`). `threeD.bevels.edit` (3D and Materials panel › Bevel Shape › Edit Bevels…) opens it,
+with `DRAWCRAFT_NO_PREFS`). `threeD.bevels.edit` (3D and Materials panel › Bevel Shape › Edit Bevels…) opens it,
 and first creates it with one example bevel when it is missing. Each symbol whose art is one open path is one bevel,
 named after the symbol and listed after the built-in shapes. These rules are VectorCraft's own: the path runs from its
 first anchor at the cap's edge to its last at the side wall, across the page across the bevel's width and down the
@@ -11294,7 +11294,7 @@ line's weight at 100 % for lines of 0.25 pt or more) at right angles and spreads
 slender (2.4 weights across at its barbs), its sides bend in halfway back, and it has a V-shaped notch in its back.
 
 Custom arrowheads come from the arrowheads file, `Arrowheads.vectorcraft` next to the preferences (none on the web or
-in runs with `VECTORCRAFT_NO_PREFS`). `stroke.arrowheads.edit` (Stroke panel menu › Edit Arrowheads…) opens it, and
+in runs with `DRAWCRAFT_NO_PREFS`). `stroke.arrowheads.edit` (Stroke panel menu › Edit Arrowheads…) opens it, and
 first creates it with one example head when it is missing. Each symbol in the file is one head, named after the
 symbol and listed after the built-in heads in both arrowhead menus. These rules are VectorCraft's own: a head points
 right, the symbol's registration point is its tip, and the art's height is drawn as wide as the built-in heads (four
@@ -12029,7 +12029,7 @@ Lasso or any other tool leaves the remembered one as it was. Before any of the t
 tool; with the remembered tool already active it keeps it, so running it again does not cycle. It returns `{tool}` and
 adds no undo step. On macOS it has no default shortcut, because the system uses Command+` to switch between an app's
 windows; Edit › Keyboard Shortcuts can assign one. The Selection tool as the first choice and the macOS default are
-VectorCraft's own rules. The headless backend and `vectorcraft-cli run` run it too.
+VectorCraft's own rules. The headless backend and `drawcraft-cli run` run it too.
 
 ```json
 {"name":"pointer_gesture","arguments":{"tool":"pen","events":[{"kind":"down","x":100,"y":300},{"kind":"up","x":100,"y":300},{"kind":"down","x":200,"y":300},{"kind":"drag","x":250,"y":300},{"kind":"up","x":250,"y":300}]}}
@@ -13966,7 +13966,7 @@ in an inch of the display that shows the document's window, measured from the ph
 Linux X11 or the Wayland compositor reports for that display. A document under the tabs counts from the main
 window's display, and a document floating in an OS window of its own counts from that window's display. It also
 applies in Pixel Preview. A window that moves to a display of another density keeps its zoom percentage. Where no
-display is measured (the web build, the headless backend, `vectorcraft-cli`, and the desktop app on other systems),
+display is measured (the web build, the headless backend, `drawcraft-cli`, and the desktop app on other systems),
 where the system reports no size, or where it reports a size no display has, an inch is 96 screen points, so Actual
 Size there shows 4/3 screen points per document point. When the first measurement of a display
 arrives, a view that still has the zoom a fit or the document's saved view gave it keeps that zoom, and any other
@@ -14072,7 +14072,7 @@ says whether a reading Refresh Monitor Profile asked for has not started yet.
 `lowLatencyDrawing` (Preferences › Performance › Low-Latency Drawing, off by default; desktop app) is read when the app
 starts. On, the window presents without vsync (wgpu's `AutoNoVsync`, or vsync off on a Mac that draws with the OpenGL
 renderer) and frames start at most 240 times a second.
-`--present-mode` and `VECTORCRAFT_PRESENT_MODE` take precedence over it (see `docs/development.md` › Desktop graphics
+`--present-mode` and `DRAWCRAFT_PRESENT_MODE` take precedence over it (see `docs/development.md` › Desktop graphics
 processor). A value that is not a boolean is an error.
 
 `ctrlWheelScrollsSideways` (on by default): on, Cmd/Ctrl with a mouse wheel's whole notches scrolls the canvas sideways
@@ -14594,7 +14594,7 @@ first; no spaces), stored back as the object name.
 a string with a unit. Unit names: `Points`, `Picas`, `Inches`, `Millimeters`, `Centimeters`, `Pixels`, `Feet & Inches`,
 `Meters`, `Yards`, `Feet` (the preferences use `points`, `picas`, … `feetInches`, `meters`, `yards`, `feet`).
 `renderThreads` is -1 for automatic (one worker thread for each processor thread VectorCraft may use, at most 64 and
-none when it may use only one, or the count `VECTORCRAFT_RENDER_THREADS` gives when it is set), 0 for no worker threads, or 1 to 64 worker threads; the dialog
+none when it may use only one, or the count `DRAWCRAFT_RENDER_THREADS` gives when it is set), 0 for no worker threads, or 1 to 64 worker threads; the dialog
 shows -1 as Performance › Automatic Render Threads, a box over the field. Preferences reads the automatic count when
 the dialog opens and again when you clear the box to set a manual count. Clearing the box and checking it again before
 OK or Apply leaves Render Threads as it was, including any count set by a command while the dialog was open, unless you
@@ -14895,7 +14895,7 @@ and fill. A `font`, `style`, `size` or `color` given to `text.create` still wins
 
 The profiles are `.vectorcraft` files named after their category in the `New Document Profiles` folder next to the
 preferences (VectorCraft's own place and form). A category without a file has the shipped profile, which holds the
-defaults. Runs without preferences (`VECTORCRAFT_NO_PREFS`) and the web build have no folder, so every document starts
+defaults. Runs without preferences (`DRAWCRAFT_NO_PREFS`) and the web build have no folder, so every document starts
 with the defaults.
 
 - `file.newProfiles` lists `{profiles: [{name, customized?, unusable?, path?}], folder?}`. `customized` is true when the
@@ -15887,7 +15887,7 @@ the preset's own settings; `newName` renames it; built-in presets are read-only;
 (without `path` it returns `data`), and `pdf.preset.import {path? | data? | dataBase64?, replace?}` adds a file's
 presets (names in use get a number unless `replace`). Saved presets work as `preset`
 in `document.exportPdf`, `document.pdfSettings`, `document.export`/`serialize` with format `pdf` and `.ai` saves.
-They are kept across restarts, in the desktop app and in `vectorcraft-cli` alike (see
+They are kept across restarts, in the desktop app and in `drawcraft-cli` alike (see
 [What a headless session remembers](#what-a-headless-session-remembers)).
 
 ```json
@@ -16077,7 +16077,7 @@ images.
 
 `document.export` with `format: "dwg"` (or a `.dwg` path, or `document.exportDxf` with `format: "dwg"`) writes the
 drawing the DXF export writes, with the same options, as a DWG file: craft-dwg converts it, in the `--dwg-worker`
-copy of the program in the desktop app and `vectorcraft-cli` (see DXF import). `version` is `2000`, `2004`, `2007`,
+copy of the program in the desktop app and `drawcraft-cli` (see DXF import). `version` is `2000`, `2004`, `2007`,
 `2010`, `2013` or `2018` (default); `R12`, `R13` and `R14` are refused with an error that names these. Placed images
 are written next to the file as for DXF. Records the DWG writer can't write in the chosen version are left out, and
 `warnings` carries "DWG: n records of this drawing can't be written in this DWG version and were left out" with their
@@ -16156,7 +16156,7 @@ Locate… picker is open, and takes the drawing it gave. The dialog reads locate
 opened in, so a request confined to fewer files than that scope gets an error when it sets the dialog's `xrefPaths`.
 Where files are read off the UI thread, the preview reads the references on a background job and Cancel closes the
 dialog at once. A change to the layout or a located file starts its preview at once; a preview of earlier choices still
-running is left to end, and while one is, a further change waits for it. Elsewhere (the web, `VECTORCRAFT_SYNC_OPEN`)
+running is left to end, and while one is, a further change waits for it. Elsewhere (the web, `DRAWCRAFT_SYNC_OPEN`)
 the preview reads the references on the UI thread, and Cancel and Escape wait
 for that read.
 
@@ -16164,7 +16164,7 @@ DWG drawings (by content or the `.dwg` extension) open, place and answer `docume
 same `dxf` options, in builds with a DWG decoder (not web builds or FreeBSD on 64-bit ARM): craft-dwg converts the drawing to DXF (acadrust 0.6.6, MPL-2.0) and the DXF reader reads that.
 Drawing standards files (`.dws`) are read as DWG drawings, and drawing templates (`.dwt`, format `dwt`) too, except
 that a template opens as a new untitled document.
-In the desktop app and `vectorcraft-cli` the conversion runs in a copy of the program started with `--dwg-worker`, so
+In the desktop app and `drawcraft-cli` the conversion runs in a copy of the program started with `--dwg-worker`, so
 a damaged file stops that copy, not the app; it gives up after 30 minutes. Files over 512 MiB, or whose DXF would
 pass 1 GiB, are refused. What the conversion skips (objects of types it can't read) is listed in `warnings`. A drawing
 whose version code the converter does not read (R1.0 to R9: `MC0.`, `AC1.`, `AC2.` and `AC1001` to `AC1004`, and any
@@ -16680,7 +16680,7 @@ Modified documents get recovery copies (`file.recovery.save`; the app runs it ev
 `autosaveRecovery` is on, skipping documents of more than 20,000 objects while `recoveryOffForComplex` is on). A copy
 goes when its document is saved, reverted or closed, so copies still there after the app quits were left by a crash.
 The copies live in the `recoveryFolder` preference's folder (default: `Data Recovery` beside the app's preferences;
-none when the app runs with `VECTORCRAFT_NO_PREFS`) or, on the web, in browser storage. `prefs.set` returns an error
+none when the app runs with `DRAWCRAFT_NO_PREFS`) or, on the web, in browser storage. `prefs.set` returns an error
 and changes nothing when a new `recoveryFolder` is missing, is not a folder, can't be listed, or is a folder that a
 folder can't be created in. It does not check an empty value or the folder the preference already holds, and the web
 build does not check folders. The folder in the example below must exist before the call.
@@ -18819,8 +18819,8 @@ The custom dictionary holds words every check takes as right, in every language.
 adds one (Check Spelling's Add; one word of at most 64 characters, kept in lower case) and says whether it was new;
 `text.spelling.removeWord {word}` deletes one and `text.spelling.changeWord {word, to}` replaces one (Edit Custom
 Dictionary's Delete and Change; an error when `word` isn't there); `text.spelling.dictionary` lists them, sorted. The
-desktop app and `vectorcraft-cli` (its `mcp` and `run` sessions) keep them in `Custom Dictionary.txt` next to the
-preferences, one word per line; without preferences (`VECTORCRAFT_NO_PREFS`, the web app) they last until the app
+desktop app and `drawcraft-cli` (its `mcp` and `run` sessions) keep them in `Custom Dictionary.txt` next to the
+preferences, one word per line; without preferences (`DRAWCRAFT_NO_PREFS`, the web app) they last until the app
 closes. `text.spelling.ignoreAll {word}` is Ignore All: the active document's checks skip the word, in
 any case, while the document is open. It is not saved and not an undo step.
 
@@ -18868,7 +18868,7 @@ Languages other than English are spell-checked, and hyphenated, from **Language 
 Hunspell dictionary, hyphenation patterns and licence texts, published by storytold/craft-i18n (release
 `language-packs-2`, whose `index.json` VectorCraft pins by its sha256). They are installed into the font store folder
 the Craft apps share, so a pack installed in another Craft app is used here too. A language's dictionary is looked up
-in an installed pack, then in the system's Hunspell dictionaries. The desktop app and `vectorcraft-cli` read the
+in an installed pack, then in the system's Hunspell dictionaries. The desktop app and `drawcraft-cli` read the
 installed packs; the web app has none, and no `proof.*` commands.
 
 - `proof.packs {refresh?}` lists the packs of the index fetched last (`packs`, each with `locale`, `name`, `size` in
@@ -18892,7 +18892,7 @@ but not fetch, install or remove them, since the store is outside its roots. A s
 commands at all, since a run's rollback cannot put the store back. In the desktop app installs and fetches
 run in the background: `proof.installPack` returns
 `{locale, started: true}` and `proof.packs` shows the install in `installing`, then in `installed` or `errors`. In
-`vectorcraft-cli` they return once done.
+`drawcraft-cli` they return once done.
 
 ```json
 {"name":"run_command","arguments":{"command":"proof.packs","params":{"refresh":true}}}
@@ -20545,7 +20545,7 @@ panels as they are.
 ## Plug-ins
 
 WebAssembly plug-ins ([plugins.md](plugins.md)) are reached through commands; the desktop app and an unconfined
-`vectorcraft-cli` keep the ones `plugin.install` installs in a `Plug-ins` folder next to the preferences and install
+`drawcraft-cli` keep the ones `plugin.install` installs in a `Plug-ins` folder next to the preferences and install
 them again at startup (`plugin.remove` deletes them there). A window or process locks `disabled.lock` in that folder
 while it changes it, so installs, removals, grants and plug-in settings from two of them do not mix; when the file can't
 be locked, `plugin.install` and `plugin.remove` fail and change nothing:
@@ -20708,12 +20708,12 @@ in the focused window for half a second, counted again for every new question an
 back. A question that a request asked, directly or through a file dialog it opened, can't be approved by the person
 either: the reply adds `approval: "personMustStartInstall"`, OK stays disabled, and the person installs the plug-in
 with Object › Plug-ins › Install Plug-in… themselves. A request's `replace: true` doesn't skip the question about
-taking another module's place. A `vectorcraft-cli mcp` started with `--allow-plugin-grants`
+taking another module's place. A `drawcraft-cli mcp` started with `--allow-plugin-grants`
 accepts `grant` and `allowHeavy` from any request, in that session only (headless; it can't be combined with
 `--connect`, `--automation-read-root` or `--automation-write-root`). A server confined to folders has no plug-in
 store, so it reads no `grants.json`, and a module that lists permissions or asks for a heavy budget does not install
 there. Without `--allow-plugin-grants` and without a recorded grant for the module, `plugin.install` returns an error
-naming the permissions needed. With `VECTORCRAFT_NO_PREFS` set there is no store, and a `grant` accepted under the
+naming the permissions needed. With `DRAWCRAFT_NO_PREFS` set there is no store, and a `grant` accepted under the
 flag lasts for that session only. In other sessions the approval, or a `grant` accepted under the flag, is kept with the module's
 hash, counts as approved in later sessions and in the desktop app, and covers only that module: the
 same bytes install again without one, also from a headless session that reads the same `grants.json`, and a module
@@ -20777,15 +20777,15 @@ command, and a run that traps or runs out of its instruction budget returns an e
 name and the command's label and leaves the document and the undo history as they were. For `plugin.run` and plug-in
 commands, `ids` left out or null means the selection, and an `ids` that is not a list of object ids is an error.
 
-Safe Mode starts VectorCraft without plug-ins: `vectorcraft --safe-mode`, `vectorcraft-cli --safe-mode <subcommand>`, or
+Safe Mode starts VectorCraft without plug-ins: `drawcraft --safe-mode`, `drawcraft-cli --safe-mode <subcommand>`, or
 the choice the desktop app offers when the last launch stopped while a plug-in was loading (Disable and Continue, Start
 Normally, Start in Safe Mode). It names that plug-in without saying it caused the stop. When several plug-ins were
 loading at once, it lists all of them, and Disable Listed Plug-ins and Continue turns off every one. Until the user picks
 Disable and Continue or Start Normally, the next launch asks again, also after a `--safe-mode` launch, which asks nothing.
-`vectorcraft --safe-mode` opens its files in a window of its own, and on Windows and Linux a file opened from the file
+`drawcraft --safe-mode` opens its files in a window of its own, and on Windows and Linux a file opened from the file
 manager while the app is in Safe Mode starts a window with plug-ins. Files given on the command line, or opened from
 the file manager while the choice is up, open after the user picks. On Windows and Linux, when the choice is Start in Safe
-Mode, the files from the file manager open in a new window with plug-ins. `vectorcraft-cli --safe-mode mcp` serves a headless
+Mode, the files from the file manager open in a new window with plug-ins. `drawcraft-cli --safe-mode mcp` serves a headless
 session and refuses `--connect`. In Safe Mode no plug-in loads or
 runs: `plugin.install`, `plugin.run`, `plugin.reload` and exporters return an error, and a live-effect plug-in draws its
 object's geometry unchanged while the object keeps the effect: `effect.list` gives that effect `skipped: true`, and the
@@ -20854,18 +20854,18 @@ included, until the app quits; Cancel and a failed OK keep the earlier values:
 
 Type can use the bundled fonts, fonts added to the session and the fonts installed on the system (none on the web):
 the system's and the user's font folders (Windows: `Fonts` and `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, plus fonts
-registered outside them, such as fonts installed as shortcuts, and in the desktop app and `vectorcraft-cli` (MCP
+registered outside them, such as fonts installed as shortcuts, and in the desktop app and `drawcraft-cli` (MCP
 included) the fonts in DirectWrite's system font collection, such as those Adobe Fonts activates while Creative Cloud runs; macOS: `/System/Library/Fonts`, `/Library/Fonts`,
-`/Network/Library/Fonts`, `~/Library/Fonts` and downloaded system fonts, plus in the desktop app and `vectorcraft-cli`
+`/Network/Library/Fonts`, `~/Library/Fonts` and downloaded system fonts, plus in the desktop app and `drawcraft-cli`
 the fonts CoreText's font manager lists outside them, such as those apps and font managers register from their own
 folders; Linux and BSD: `/usr/share/fonts`,
 `/usr/local/share/fonts`, `~/.fonts` and the XDG data folders' `fonts`, `~/.local/share/fonts` among them, in a
 Flatpak sandbox the host's fonts, and the folders fontconfig's configuration lists (`<dir>` in `/etc/fonts/fonts.conf`
 and the files it includes: where packages add theirs, such as TeX fonts under `/usr/share/texmf/fonts`)). Faces without outlines VectorCraft draws (no `glyf`, `CFF`, `CFF2` or `VARC` table, such
 as bitmap-only fonts) are left out. The scan also reads the folder the `fontsFolder` preference names (Preferences › Type ›
-Additional Fonts Folder) with its subfolders and, in the desktop app and `vectorcraft-cli`, VectorCraft's own `Fonts` folder
-next to the preferences: `~/Library/Application Support/VectorCraft/Fonts` on macOS, `%APPDATA%\VectorCraft\Fonts` on
-Windows, and `$XDG_CONFIG_HOME/vectorcraft/Fonts` or `~/.config/vectorcraft/Fonts` on Linux and BSD. `text.addFontFiles`
+Additional Fonts Folder) with its subfolders and, in the desktop app and `drawcraft-cli`, VectorCraft's own `Fonts` folder
+next to the preferences: `~/Library/Application Support/dev.draftcraft.drawcraft/Fonts` on macOS, `%APPDATA%\dev.draftcraft.drawcraft\Fonts` on
+Windows, and `$XDG_CONFIG_HOME/dev.draftcraft.drawcraft/Fonts` or `~/.config/dev.draftcraft.drawcraft/Fonts` on Linux and BSD. `text.addFontFiles`
 copies fonts into that folder. The installed fonts are cataloged once per session (in the background when the app starts, else on the first lookup
 by family name), so opening, placing, pasting and importing files find them whatever ran before. `text.fontList`
 lists every family available, the installed ones included, each by its English (canonical) name — the same string
@@ -20951,7 +20951,7 @@ and `.woff2` files and suitcase fonts (with their resource fork), at most 256 MB
 other file in `skipped`. It never replaces a file: the names `Name.otf`, `Name 2.otf` up to `Name 99.otf` are tried in
 turn until one is free, which gets the copy, or is a file with the same contents, which is kept (`kept`).
 Copy only fonts you own or are licensed to install. `command.batch` returns before a search ends; later requests over MCP or the control channel poll
-`text.findFontFiles {}`. `vectorcraft-cli run` stops the search when its last step ends. The web build has no Fonts
+`text.findFontFiles {}`. `drawcraft-cli run` stops the search when its last step ends. The web build has no Fonts
 folder and no folder search.
 
 A Type tool click, or a Selection or Direct Selection double-click, that would start editing type whose story (every

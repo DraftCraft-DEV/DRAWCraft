@@ -2,7 +2,7 @@
 
 > **Last updated:** 2026-12-06 · **Change:** without the suite's `AI-MCP` flag the window serves agents while *Let AI agents use this window* and Allow Agent Control are on in Preferences › AI Integrations ([Agents in the open window](#agents-in-the-open-window)); previously: the window serves agents while the ArtCraft Launcher's AI agents switch names VectorCraft ([Agents in the open window](#agents-in-the-open-window)); previously: #5804 native-picked raster editor merged with main; scores and estimates unchanged; previously: completed the `ui.resize` and `ui.focus` entries and removed a duplicate `ui.render` row; previously: text style commands take a feature with a value (`"features": ["salt=2"]`), the font's alternate number, and shape runs that differ only in features as one piece of text; previously: Confining file access refuses a `:` in a name after the drive on Windows, an NTFS alternate data stream such as `x.svg:evil` (#3604); previously: Object → Expand… dimmed while the selection has an appearance Expand Appearance expands (`object.expand.info`'s `appearance`, #3089); previously: brush library panels (`window.brushLibrary`, `window.brushLibrary.other`, `ui.saveBrushLibrary`); previously: Transform Each opens on the values it was last confirmed with; its Copy button confirms with `copy: true` (#1732); previously: panel docking on craft-ui's layout: `ui.docking`, the parameters of `window.panel.float` and `window.panel.dock`; previously: `ui.screenshot`'s 64 MiB inline-PNG cap and its path-plus-data downgrade; symbol library panels (`window.symbolLibrary`, `window.symbolLibrary.other`, `ui.saveSymbolLibrary`); synthetic input budgets (#1709); bounded transport waits (#1726).
 
-`vectorcraft --control <port>` starts the loopback-only control server. For an explicit connection,
+`drawcraft --control <port>` starts the loopback-only control server. For an explicit connection,
 choose a fixed port from 1 to 65535 and connect to `127.0.0.1:<port>`. Each connection must authenticate
 with the app's control token before it can send commands. See the
 [MCP setup guide](mcp.md#explicit-loopback-connection-deprecated) to share a token file between the app and the CLI.
@@ -21,14 +21,14 @@ and closes the connection. Authenticate once on each new connection.
 After authentication, send one JSON request per line:
 `{"id": 1, "method": "ui.inspect", "params": {}}` → `{"id": 1, "ok": true, "result": {...}}` or `{"id":1,"ok":false,"error":"..."}`.
 
-Set `VECTORCRAFT_CONFIG_DIR` to a dedicated directory for an isolated native test profile. Preferences,
+Set `DRAWCRAFT_CONFIG_DIR` to a dedicated directory for an isolated native test profile. Preferences,
 logs, recovery and user libraries then use that root, without importing the legacy DrawCraft profile.
 An unset override preserves the usual platform paths and legacy migration; an explicitly empty override
-disables those paths. `VECTORCRAFT_NO_PREFS` continues to disable preference reads and writes.
-Without the override, a `portable.txt` or `VectorCraft.portable` file beside the executable (as in the
-Windows portable zip) puts that root in `VectorCraftData` next to the executable; on macOS the marker
-and the folder sit next to `VectorCraft.app`, for an AppImage next to the `.AppImage` file, and a
-Flatpak install has neither. `VECTORCRAFT_NO_PREFS` never looks for the marker or creates the folder.
+disables those paths. `DRAWCRAFT_NO_PREFS` continues to disable preference reads and writes.
+Without the override, a `portable.txt` or `DRAWCraft.portable` file beside the executable (as in the
+Windows portable zip) puts that root in `DRAWCraftData` next to the executable; on macOS the marker
+and the folder sit next to `DRAWCraft.app`, for an AppImage next to the `.AppImage` file, and a
+Flatpak install has neither. `DRAWCRAFT_NO_PREFS` never looks for the marker or creates the folder.
 
 **Only requests are read.** Every line must be a JSON object with a string `method` (`id` and `params`
 are optional; blank lines are skipped). Anything else gets one error reply
@@ -53,7 +53,7 @@ loopback port of its own, and publishes the port, its process id and the token f
 has **Let AI agents use this window** and **Allow Agent Control** on; it listens on **Control Port** (0 picks a free port).
 With the suite's `AI-MCP` flag, the ArtCraft Launcher's *Settings › AI agents* switch decides instead. The window stops and removes the file when agents may no longer use it. Each connection must
 authenticate before anything else is answered, with the token in `agent-control.token` there (readable by
-the user only): `auth.challenge {clientNonce}` and then `auth {proof}`, which `vectorcraft-cli mcp` uses so the
+the user only): `auth.challenge {clientNonce}` and then `auth {proof}`, which `drawcraft-cli mcp` uses so the
 token never crosses the wire, or `auth {token}`. Every request on it runs inside the agent folders of
 Preferences › AI Integrations, as with `--automation-read-root` and `--automation-write-root`, and
 `prefs.agents` refuses to change them from there. See [Agents in the open window](mcp.md#agents-in-the-open-window).
@@ -82,12 +82,12 @@ answering with its window hidden, minimized or covered, or with the screen locke
 ## Confining file access
 
 ```sh
-vectorcraft --control 7979 --automation-read-root /work/project --automation-write-root /work/project/out
+drawcraft --control 7979 --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
-`--automation-read-root <dir>` and `--automation-write-root <dir>` (or `VECTORCRAFT_AUTOMATION_READ_ROOT` /
-`VECTORCRAFT_AUTOMATION_WRITE_ROOT`; `--flag=<dir>` works too) confine what the control channel reads and
-writes, with the same flags as `vectorcraft-cli mcp` and the other Craft apps. Every path a request reads
+`--automation-read-root <dir>` and `--automation-write-root <dir>` (or `DRAWCRAFT_AUTOMATION_READ_ROOT` /
+`DRAWCRAFT_AUTOMATION_WRITE_ROOT`; `--flag=<dir>` works too) confine what the control channel reads and
+writes, with the same flags as `drawcraft-cli mcp` and the other Craft apps. Every path a request reads
 (open, place, relink, library and profile loads, plug-ins…) must lie inside a read root, every path it
 writes (save, export, package, captures, library saves…) inside a write root; anything else is an
 ordinary error reply. Paths are made absolute against the app's working directory, links are followed
@@ -487,14 +487,14 @@ A `color` with an alpha part (`#rrggbbaa` or `#rgba`) is an error, and the prefe
 Window title bar: on Windows the window has no OS decorations and the app bar is the title bar. On Linux and the BSDs
 the app bar is the title bar by default only on a Wayland session without server-side decorations, such as GNOME, in a
 window not opened through XWayland. Elsewhere the desktop draws the frame and the app bar has no caption buttons,
-unless VectorCraft Title Bar on Every Desktop or `VECTORCRAFT_TITLEBAR=app` turns the app frame on (see below). The
+unless VectorCraft Title Bar on Every Desktop or `DRAWCRAFT_TITLEBAR=app` turns the app frame on (see below). The
 caption buttons (Minimize, Maximize/Restore, Close) are 46 pt each. By default all three sit at the bar's right end.
 On Linux and the BSDs, when the desktop leaves the window's frame to the app (a Wayland session without server-side
-decorations, such as GNOME), the window is not opened through XWayland and `VECTORCRAFT_TITLEBAR` is unset, they
+decorations, such as GNOME), the window is not opened through XWayland and `DRAWCRAFT_TITLEBAR` is unset, they
 follow the `button-layout` key of `org.gnome.desktop.wm.preferences`, read when the app starts: each button the key
 names goes to the end it is listed on, in the listed order (the first one leftmost), and the buttons it does not name
 are not drawn. When `gsettings` is missing or fails, or the key names none of `minimize`, `maximize` and `close`, all
-three stay at the right end. An app frame turned on by `VECTORCRAFT_TITLEBAR=app` or by VectorCraft Title Bar on Every
+three stay at the right end. An app frame turned on by `DRAWCRAFT_TITLEBAR=app` or by VectorCraft Title Bar on Every
 Desktop also keeps all three at the right end. The buttons are window chrome, not commands, so drive them with
 `ui.click` if needed. Close runs `app.quit` (the same `saveChanges` questions for modified documents), and empty bar
 space and the 5 pt window edges move and resize the window. Preferences › User
@@ -506,9 +506,9 @@ System Title Bar on or off. On macOS the window buttons are centred on the app b
 On Linux and the BSDs, Preferences › User Interface › VectorCraft Title Bar on Every Desktop (`appTitleBar`, read
 when the app starts, off by default) turns off the desktop's frame and uses the app bar as the title bar in the
 sessions where the desktop would draw the frame: X11 sessions, Wayland compositors that draw server-side decorations
-such as KDE Plasma, and a window opened through XWayland. System Title Bar and `VECTORCRAFT_TITLEBAR` (`app`, or
+such as KDE Plasma, and a window opened through XWayland. System Title Bar and `DRAWCRAFT_TITLEBAR` (`app`, or
 `system` or `desktop`) take precedence over it. The checkbox is dimmed while either applies, and a note under it names
-each one that applies. `VECTORCRAFT_TITLEBAR` also takes precedence over System Title Bar for the run it is set in:
+each one that applies. `DRAWCRAFT_TITLEBAR` also takes precedence over System Title Bar for the run it is set in:
 `app` keeps the app bar as the title bar with System Title Bar on. Only the values `app`, `system` and `desktop` take
 precedence (case-sensitive, surrounding spaces ignored); any other value, such as `unknown`, is ignored and does not
 override System Title Bar. While the variable is set to one of those values, the Preferences dialog dims

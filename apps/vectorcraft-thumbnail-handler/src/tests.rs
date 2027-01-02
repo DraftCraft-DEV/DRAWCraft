@@ -2,7 +2,7 @@ use std::path::Path;
 
 use super::*;
 
-const MIME: &str = include_str!("../../../packaging/linux/ai.storyteller.vectorcraft.mime.xml");
+const MIME: &str = include_str!("../../../packaging/linux/dev.draftcraft.drawcraft.mime.xml");
 
 /// A PNG of `width`×`height` pixels with `data` as its samples.
 fn png_of(width: u32, height: u32, color: png::ColorType, data: &[u8]) -> Vec<u8> {
@@ -42,23 +42,21 @@ fn the_class_id_string_and_number_are_the_same_id() {
 
 #[test]
 fn registration_names_the_dll_and_the_handler_of_every_extension() {
-    let values = registry_values("C:\\Program Files\\VectorCraft\\vectorcraft_thumbnail_handler.dll");
+    let values = registry_values("C:\\Program Files\\DEV\\DRAWCraft\\drawcraft_thumbnail_handler.dll");
     let class = format!("CLSID\\{CLSID}");
     let server = format!("{class}\\InprocServer32");
     let want = vec![
         RegistryValue { key: class, name: None, data: DESCRIPTION.into() },
-        RegistryValue { key: server.clone(), name: None, data: "C:\\Program Files\\VectorCraft\\vectorcraft_thumbnail_handler.dll".into() },
+        RegistryValue { key: server.clone(), name: None, data: "C:\\Program Files\\DEV\\DRAWCraft\\drawcraft_thumbnail_handler.dll".into() },
         RegistryValue { key: server, name: Some("ThreadingModel"), data: "Apartment".into() },
-        RegistryValue { key: format!(".vectorcraft\\ShellEx\\{THUMBNAIL_SHELL_EX}"), name: None, data: CLSID.into() },
         RegistryValue { key: format!(".drawcraft\\ShellEx\\{THUMBNAIL_SHELL_EX}"), name: None, data: CLSID.into() },
-        RegistryValue { key: format!(".vctemplate\\ShellEx\\{THUMBNAIL_SHELL_EX}"), name: None, data: CLSID.into() },
     ];
     assert_eq!(values, want);
     assert_eq!(THUMBNAIL_SHELL_EX.to_ascii_uppercase(), "{E357FCCD-A995-4576-B01F-234630154E96}");
 }
 
 #[test]
-fn the_extensions_are_the_globs_of_the_document_and_template_types() {
+fn the_extensions_are_document_globs_and_none_of_them_is_vectorcrafts_own() {
     let mut globs = Vec::new();
     let mut in_type = false;
     for line in MIME.lines().map(str::trim) {
@@ -68,7 +66,14 @@ fn the_extensions_are_the_globs_of_the_document_and_template_types() {
             globs.push(rest.split('"').next().unwrap().to_owned());
         }
     }
-    assert_eq!(globs, EXTENSIONS);
+    assert!(!EXTENSIONS.is_empty(), "the handler registers at least one extension");
+    assert!(EXTENSIONS.iter().all(|ext| globs.iter().any(|glob| glob == ext)), "{EXTENSIONS:?} not all in {globs:?}");
+    // VectorCraft's own extensions stay VectorCraft's: registering them here would take their
+    // thumbnails from a VectorCraft installed alongside, and uninstalling would remove them.
+    for theirs in [".vectorcraft", ".vctemplate"] {
+        assert!(globs.iter().any(|glob| glob == theirs), "{theirs} is a document glob");
+        assert!(!EXTENSIONS.contains(&theirs), "{theirs} is registered");
+    }
 }
 
 #[test]

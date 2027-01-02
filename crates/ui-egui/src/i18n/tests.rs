@@ -52,6 +52,18 @@ fn the_product_name_is_swapped_as_text_is_looked_up() {
         assert_eq!(message(Lang::EN, kept), kept);
     }
     assert_eq!(message(Lang::EN, "VectorCraft couldn't open poster.svg"), "DRAWCraft couldn't open poster.svg");
+    // Upstream's environment prefix in user data stays as written too; in the app's own text it names DRAWCraft's variable.
+    for kept in [
+        "Couldn't open C:\\work\\VECTORCRAFT_logo.svg",
+        "Couldn't open VECTORCRAFT_logo.svg",
+        "The script set \"VECTORCRAFT_X\"",
+        "Renamed the layer `VECTORCRAFT_TITLEBAR`",
+    ] {
+        assert_eq!(message(Lang::EN, kept), kept);
+    }
+    assert_eq!(message(Lang::EN, "The VECTORCRAFT_TITLEBAR variable is set."), "The DRAWCRAFT_TITLEBAR variable is set.");
+    let shown = unprotect(brand_message(message_marked(&catalog, de, "VectorCraft couldn't open VECTORCRAFT_X notes")));
+    assert_eq!(shown, "DRAWCraft konnte VECTORCRAFT_X notes nicht öffnen", "a placeholder's value stays as written");
 }
 
 #[test]

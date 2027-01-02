@@ -23,6 +23,22 @@ use craft::host::target::{Os, Runtime, WindowKind};
 use craft::window::policy::{Backend, CaptionFamily, Decision, DesktopKind, Frame, LayoutWatch, TitleBarPref, decide};
 use craft::window::{Layout, Prefix};
 use serde_json::Value;
+use vectorcraft_engine::doc::app_env;
+
+/// The title bar variables, `<PREFIX>_TITLEBAR`, `<PREFIX>_CAPTION_STYLE` and `<PREFIX>_CAPTION_LAYOUT`.
+const TITLEBAR_VARS: [&str; 3] = ["TITLEBAR", "CAPTION_STYLE", "CAPTION_LAYOUT"];
+
+/// The prefix the shared title bar policy reads its variables under ([`Prefix::new`]): DRAWCraft's,
+/// or VectorCraft's when only VectorCraft's are set ([`app_env::prefix_for`]).
+pub(crate) fn env_prefix() -> &'static str {
+    app_env::prefix_for(&TITLEBAR_VARS)
+}
+
+/// The value `read_env` gives the variable `var` of DRAWCraft's prefix, else of VectorCraft's, else
+/// of the Craft apps' shared `CRAFT_` one.
+fn app_then_shared(read_env: &impl Fn(&str) -> Option<String>, var: fn(Prefix) -> String) -> Option<String> {
+    [Prefix::new(app_env::PREFIX), Prefix::new(app_env::UPSTREAM_PREFIX), Prefix::default()].into_iter().find_map(|prefix| read_env(&var(prefix)))
+}
 
 /// Resolve the saved main-window preferences. On Linux and the BSDs, the app-drawn frame on
 /// desktops that supply their own is an opt-in. The shared policy supplies captions and overrides.
@@ -58,10 +74,7 @@ fn opted_into_tiling_frame(backend: Backend, decision: &Decision, read_env: impl
     let mut frame = decide(Os::Linux, Runtime::Native, backend, &decision.desktop, WindowKind::Main, TitleBarPref::Integrated, Some("app")).frame;
     if let Frame::Integrated(captions) = &mut frame {
         captions.layout = LayoutWatch::new(decision).layout().clone();
-        let app = Prefix::new("VECTORCRAFT");
-        let shared = Prefix::default();
-        let env = |app: String, shared: String| read_env(&app).or_else(|| read_env(&shared));
-        if let Some(family) = env(app.caption_style_var(), shared.caption_style_var()).as_deref().and_then(CaptionFamily::parse) {
+        if let Some(family) = app_then_shared(&read_env, Prefix::caption_style_var).as_deref().and_then(CaptionFamily::parse) {
             captions.family = family;
         }
         if let Some(layout) = caption_layout(read_env) {
@@ -72,11 +85,7 @@ fn opted_into_tiling_frame(backend: Backend, decision: &Decision, read_env: impl
 }
 
 fn caption_layout(read_env: impl Fn(&str) -> Option<String>) -> Option<Layout> {
-    read_env(&Prefix::new("VECTORCRAFT").caption_layout_var())
-        .or_else(|| read_env(&Prefix::default().caption_layout_var()))
-        .as_deref()
-        .map(Layout::parse)
-        .filter(|l| !l.left.is_empty() || !l.right.is_empty())
+    app_then_shared(&read_env, Prefix::caption_layout_var).as_deref().map(Layout::parse).filter(|l| !l.left.is_empty() || !l.right.is_empty())
 }
 
 /// Install after the shared runtime. Keep the app's explicit layout through desktop refreshes,
@@ -281,7 +290,7 @@ mod tests {
         let host = WindowHost::of(&ctx);
         let before = host.frame();
         assert!(matches!(before, super::Frame::Integrated(_)));
-        super::install_caption_layout(&ctx, |key| (key == "VECTORCRAFT_CAPTION_LAYOUT").then(|| "close:".into()));
+        super::install_caption_layout(&ctx, |key| (key == "DRAWCRAFT_CAPTION_LAYOUT").then(|| "close:".into()));
         let mut raw = egui::RawInput { focused: false, ..Default::default() };
         super::caption_layout_input(&ctx, &mut raw);
         let _ = ctx.run_logic(&raw, |_| {});

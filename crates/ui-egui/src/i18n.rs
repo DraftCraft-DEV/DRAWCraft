@@ -338,9 +338,8 @@ pub fn system_lang() -> Lang {
         return Lang::EN;
     }
     *SYSTEM.get_or_init(|| {
-        // `VECTORCRAFT_LOCALE` (a `:` list) overrides everything, also handy for screenshots.
-        let forced = std::env::var("VECTORCRAFT_LOCALE")
-            .ok()
+        // `DRAWCRAFT_LOCALE` (or `VECTORCRAFT_LOCALE`; a `:` list) overrides everything, also handy for screenshots.
+        let forced = vectorcraft_doc::app_env::var("LOCALE")
             .and_then(|list| list.split(':').filter(|tag| !is_c_locale(tag)).find_map(|tag| i18n().match_tag(tag)));
         forced.unwrap_or_else(|| i18n().system_lang())
     })
@@ -423,6 +422,11 @@ pub const PRODUCT_NAME: &str = "DRAWCraft";
 /// Upstream's name, as the source strings and catalogs write it.
 const UPSTREAM_NAME: &str = "VectorCraft";
 
+/// Upstream's environment variable prefix, as the source strings and catalogs write it
+/// (`VECTORCRAFT_TITLEBAR`), and DRAWCraft's, which the app reads first (`vectorcraft_doc::app_env`).
+const UPSTREAM_ENV: &str = "VECTORCRAFT_";
+const PRODUCT_ENV: &str = "DRAWCRAFT_";
+
 /// The About box's credits. They name upstream on purpose, so [`brand`] leaves them as written.
 pub const CREDITS: &str = "By Design Engineering Ventures {D.E.V.}, founded by SkryxDev and WithShalom Studios. Built on VectorCraft by the ArtCraft team. MIT OR Apache-2.0. Fonts: Source Sans 3, Inter, JetBrains Mono (OFL). Icons: Lucide (ISC) + VectorCraft.";
 
@@ -455,7 +459,7 @@ pub fn brand(s: &str) -> &str {
 
 /// [`brand`] under `rule`, through the cache.
 fn cached(s: &str, rule: Rule) -> &str {
-    if !s.contains(UPSTREAM_NAME) {
+    if !s.contains(UPSTREAM_NAME) && !s.contains(UPSTREAM_ENV) {
         return s;
     }
     type Cache = std::collections::HashMap<(Rule, String), &'static str>;
@@ -474,12 +478,12 @@ fn cached(s: &str, rule: Rule) -> &str {
     leaked
 }
 
-/// Does `s`, English text, name the product as a whole word?
+/// Does `s`, English text, name the product as a whole word, or one of its environment variables?
 fn names_product(s: &str) -> bool {
-    s.contains(UPSTREAM_NAME) && rename(s, Rule::Strict) != s
+    (s.contains(UPSTREAM_NAME) || s.contains(UPSTREAM_ENV)) && rename(s, Rule::Strict) != s
 }
 
-/// The whole-word replacement behind [`brand`].
+/// The whole-word replacement behind [`brand`], environment variable names included ([`rename_env`]).
 fn rename(s: &str, rule: Rule) -> String {
     let path_char = |c: char| matches!(c, '_' | '/' | '\\');
     let part_of_name = |c: char| match rule {
@@ -505,6 +509,26 @@ fn rename(s: &str, rule: Rule) -> String {
         rest = after;
     }
     out.push_str(rest);
+    rename_env(out)
+}
+
+/// `s` with each environment variable upstream's prefix names given DRAWCraft's prefix
+/// (`VECTORCRAFT_TITLEBAR` → `DRAWCRAFT_TITLEBAR`), so the text names the variable DRAWCraft reads.
+/// A prefix joined to a longer word (`MY_VECTORCRAFT_X`) stays as written.
+fn rename_env(s: String) -> String {
+    if !s.contains(UPSTREAM_ENV) {
+        return s;
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s.as_str();
+    while let Some(at) = rest.find(UPSTREAM_ENV) {
+        let (before, from) = rest.split_at(at);
+        out.push_str(before);
+        let joined = out.chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_');
+        out.push_str(if joined { UPSTREAM_ENV } else { PRODUCT_ENV });
+        rest = from.get(UPSTREAM_ENV.len()..).unwrap_or_default();
+    }
+    out.push_str(rest);
     out
 }
 
@@ -518,6 +542,7 @@ fn rename(s: &str, rule: Rule) -> String {
 /// An unquoted English file name with spaces around the name (`Old VectorCraft logo.pdf`) reads like a
 /// sentence and is renamed: only quotes or a path tell them apart.
 fn brand_message(s: String) -> String {
+    let s = rename_message_env(s);
     if !s.contains(UPSTREAM_NAME) {
         return s;
     }
@@ -548,6 +573,35 @@ fn message_keeps(s: &str, start: usize, end: usize) -> bool {
         Some(c) if ascii_or_path(c) => return true,
         _ => {}
     }
+    quoted_or_in_a_name(line, after)
+}
+
+/// `s`, a message, with each environment variable upstream's prefix names given DRAWCraft's prefix,
+/// as [`rename_env`] does, except where the prefix is user data by [`brand_message`]'s rules: joined
+/// to a longer word or a path character, inside quotes, in a file name (`VECTORCRAFT_logo.svg`) or
+/// after a path separator in the same field. A placeholder's value was marked before ([`protect`]).
+fn rename_message_env(s: String) -> String {
+    if !s.contains(UPSTREAM_ENV) {
+        return s;
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut at = 0;
+    while let Some(found) = s[at..].find(UPSTREAM_ENV) {
+        let start = at + found;
+        let end = start + UPSTREAM_ENV.len();
+        out.push_str(&s[at..start]);
+        let line = s[..start].rsplit('\n').next().unwrap_or_default();
+        let joined = line.chars().next_back().is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '.' | '/' | '\\'));
+        out.push_str(if joined || quoted_or_in_a_name(line, &s[end..]) { UPSTREAM_ENV } else { PRODUCT_ENV });
+        at = end;
+    }
+    out.push_str(&s[at..]);
+    out
+}
+
+/// Whether a mention with `line` before it on its line and `after` after it is user data: inside
+/// quotes, part of a file name or inside a path ([`brand_message`]).
+fn quoted_or_in_a_name(line: &str, after: &str) -> bool {
     // Inside quotes: an odd number of straight quotes or backticks before it on the line, or an
     // opening curly quote not yet closed.
     let curly_open = match (line.rfind('“'), line.rfind('”')) {
@@ -692,14 +746,20 @@ pub fn message(lang: Lang, s: &str) -> String {
 /// [`brand_message`] leaves it as written: a word joiner splits it until [`unprotect`] joins it again.
 const PROTECTED_NAME: &str = "Vector\u{2060}Craft";
 
-/// `value`, a placeholder's value kept as written, with upstream's name marked as user data.
+/// Upstream's environment prefix inside a placeholder's value, marked as [`PROTECTED_NAME`] is.
+const PROTECTED_ENV: &str = "VECTOR\u{2060}CRAFT_";
+
+/// `value`, a placeholder's value kept as written, with upstream's name and environment prefix
+/// marked as user data.
 fn protect(value: Option<String>) -> Option<String> {
-    value.map(|v| if v.contains(UPSTREAM_NAME) { v.replace(UPSTREAM_NAME, PROTECTED_NAME) } else { v })
+    let mark = |v: String, name: &str, marked: &str| if v.contains(name) { v.replace(name, marked) } else { v };
+    value.map(|v| mark(mark(v, UPSTREAM_NAME, PROTECTED_NAME), UPSTREAM_ENV, PROTECTED_ENV))
 }
 
 /// `s` with the names [`protect`] marked as written again.
 fn unprotect(s: String) -> String {
-    if s.contains(PROTECTED_NAME) { s.replace(PROTECTED_NAME, UPSTREAM_NAME) } else { s }
+    let unmark = |s: String, marked: &str, name: &str| if s.contains(marked) { s.replace(marked, name) } else { s };
+    unmark(unmark(s, PROTECTED_NAME, UPSTREAM_NAME), PROTECTED_ENV, UPSTREAM_ENV)
 }
 
 #[cfg(test)]

@@ -1,23 +1,23 @@
-//! Where VectorCraft keeps its settings (`config.toml`, see `prefs.rs`), and next to it folders of the user's own
-//! (Swatches, Graphic Styles, Fonts, Data Recovery, logs). The desktop app and `vectorcraft-cli`
+//! Where DRAWCraft keeps its settings (`config.toml`, see `prefs.rs`), and next to it folders of the user's own
+//! (Swatches, Graphic Styles, Fonts, Data Recovery, logs). The desktop app and `drawcraft-cli`
 //! (which shares this file) read the same Fonts folder.
 
 use std::path::PathBuf;
 
-// `prefs.rs` asks it for DrawCraft's folder, which only the app reads.
+// Shared with `drawcraft-cli`, which compiles this file too.
 #[path = "profile.rs"]
 pub(crate) mod profile;
 
-/// The settings folder: `VectorCraft` in ~/Library/Application Support (macOS) or %APPDATA%
-/// (Windows), or `vectorcraft` in $XDG_CONFIG_HOME or ~/.config (Linux and BSD), unless
-/// `profile.rs` chooses another.
+/// The settings folder: `dev.draftcraft.drawcraft` in ~/Library/Application Support (macOS),
+/// %APPDATA% (Windows) or $XDG_CONFIG_HOME or ~/.config (Linux and BSD), unless `profile.rs`
+/// chooses another.
 pub fn prefs_dir() -> Option<PathBuf> {
-    profile::prefs_dir(false)
+    profile::prefs_dir()
 }
 
-/// Have the font scans read VectorCraft's own Fonts folder, next to the settings, which
+/// Have the font scans read DRAWCraft's own Fonts folder, next to the settings, which
 /// `text.addFontFiles` copies font files into. The folder is set whether or not
-/// `VECTORCRAFT_NO_PREFS` is set, as the Swatches and Graphic Styles folders are.
+/// `DRAWCRAFT_NO_PREFS` is set, as the Swatches and Graphic Styles folders are.
 pub fn install_fonts() {
     if let Some(dir) = prefs_dir().map(|dir| dir.join("Fonts")) {
         vectorcraft_text::set_app_font_dir(dir);
@@ -26,16 +26,16 @@ pub fn install_fonts() {
 
 /// Have spelling and hyphenation read the Language packs installed in the Craft apps' shared font
 /// store (`proof.installPack`, or another Craft app), and install new ones there (#4936). Like the
-/// Fonts folder, whether or not `VECTORCRAFT_NO_PREFS` is set: the packs are the store's, not
-/// VectorCraft's preferences.
+/// Fonts folder, whether or not `DRAWCRAFT_NO_PREFS` is set: the packs are the store's, not
+/// DRAWCraft's preferences.
 pub fn use_language_packs() {
     vectorcraft_engine::packs::use_font_store();
 }
 
 /// The folder `name` next to the settings, for what the user keeps: none in a run without
-/// preferences (`VECTORCRAFT_NO_PREFS`), which keeps nothing.
+/// preferences (`DRAWCRAFT_NO_PREFS`), which keeps nothing.
 fn store_dir(name: &str) -> Option<PathBuf> {
-    if std::env::var_os("VECTORCRAFT_NO_PREFS").is_some() {
+    if vectorcraft_engine::doc::app_env::own_var_os("NO_PREFS").is_some() {
         return None;
     }
     Some(prefs_dir()?.join(name))

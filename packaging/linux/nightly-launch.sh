@@ -1,7 +1,7 @@
 #!/bin/sh
-# Every packaged VectorCraft Nightly format starts the GUI through this launcher. The same file is
-# in the plain tar (`vectorcraft`), the deb/rpm (`/usr/bin/vectorcraft-nightly`), the AppImage
-# (`usr/bin/vectorcraft`), the Arch handoff (`bin/vectorcraft`) and the Flatpak (`/app/bin/vectorcraft`).
+# Every packaged DRAWCraft Nightly format starts the GUI through this launcher. The same file is
+# in the plain tar (`drawcraft`), the deb/rpm (`/usr/bin/drawcraft-nightly`), the AppImage
+# (`usr/bin/drawcraft`), the Arch handoff (`bin/drawcraft`) and the Flatpak (`/app/bin/drawcraft`).
 # It starts the GUI beside it (`<app>-bin`, the standard Nightly layout) in the nightly-v1 channel's
 # own profile.
 #
@@ -18,18 +18,18 @@ esac
 
 real_bin=
 for candidate in \
-  "$here/vectorcraft-bin" \
-  "$here/usr/bin/vectorcraft-bin" \
-  "$here/.vectorcraft-nightly/vectorcraft-bin" \
-  "$here/../lib/vectorcraft-nightly/vectorcraft-bin" \
-  "$here/../libexec/vectorcraft-bin"; do
+  "$here/drawcraft-bin" \
+  "$here/usr/bin/drawcraft-bin" \
+  "$here/.drawcraft-nightly/drawcraft-bin" \
+  "$here/../lib/drawcraft-nightly/drawcraft-bin" \
+  "$here/../libexec/drawcraft-bin"; do
   if [ -x "$candidate" ] && [ ! -d "$candidate" ]; then
     real_bin="$candidate"
     break
   fi
 done
 [ -n "$real_bin" ] || {
-  echo 'VectorCraft Nightly: the app binary is missing beside this launcher' >&2
+  echo 'DRAWCraft Nightly: the app binary is missing beside this launcher' >&2
   exit 2
 }
 
@@ -37,7 +37,7 @@ case "${1:-}" in
   # These branches need no profile root, so they answer even where HOME is unset.
   --version | -V | --help | -h | --launch-profile) exec "$real_bin" "$@" ;;
 esac
-profile_root="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}/vectorcraft-nightly"
+profile_root="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}/drawcraft-nightly"
 if [ "${1:-}" = "--" ]; then
   # The caller supplied the file delimiter already: never send two.
   shift

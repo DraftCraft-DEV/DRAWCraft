@@ -7,7 +7,7 @@ short="${3%%-*}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 stage() {
-  local kind="$1" binary="$2" name="VectorCraft$1"
+  local kind="$1" binary="$2" name="DRAWCraft$1"
   local contents="$app/Contents/PlugIns/$name.appex/Contents"
   mkdir -p "$contents/MacOS"
   cp "$bins/$binary" "$contents/MacOS/$name"
@@ -15,5 +15,5 @@ stage() {
   plutil -lint "$contents/Info.plist"
 }
 
-stage Thumbnail vectorcraft-ql-thumbnail
-stage Preview vectorcraft-ql-preview
+stage Thumbnail drawcraft-ql-thumbnail
+stage Preview drawcraft-ql-preview

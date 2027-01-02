@@ -39,7 +39,7 @@ in `crates/engine/src/cmd/plugin.rs`).
 | `plugin.info` | `{"id"}` | One plug-in: the `plugin.list` entry plus `manifest`, `defaults` and `lastError` (a live effect's last failure). |
 | `plugin.run` | `{"id", "params"?: {…}, "ids"?: [...]}` (plug-in params may also be top-level keys) | Runs an object filter on the selection (or `ids`; an `ids` that is not a list of object ids is an error). One undo step; the result is selected, except the objects it locked or made guides. An output that changes no object and none of the data it keeps with the document ([`documentData`](#output)) records no undo step and leaves the document unmodified. |
 | `plugin.panelEvent` | `{"id", "event": {"type": "open"\|"click"\|"change"\|"file"\|"selection", "target"?, "value"?, "name"?, "dataBase64"?}, "values"?: {…}}` | Hands a [panel](#panels) an event (`target` names the field for `click`, `change` and `file`; `value` is a `change`'s new value; `name` and `dataBase64` are a `file` event's file name and bytes; `selection` goes only to a panel that asks for it) and runs the commands it returns. → `{plugin, panel, results}` |
-| `plugin.install` | `{"path": "/x/y.wasm"}` or a [JavaScript filter's](#javascript-filters) `.vcplugin` (desktop) or `{"dataBase64": "…", "name"?}`, `"replace"?: bool`, `"allowHeavy": bool = false`, `"grant"?: [permission]`, `"hash"?: "sha256 hex"` | Validates and installs a module; returns its `plugin.list` entry. The desktop app and `vectorcraft-cli` keep it in the `Plug-ins` folder next to the preferences, so it is installed again after a restart (#2541). A module with other bytes than the plug-in installed with its id, or, with none installed, one whose id has [settings and a cache](#settings-and-cache) in the `Plug-ins` folder, installs only with `replace: true`, once the user agreed; it takes that plug-in's place and gets its settings and cache. The same module installs again without `replace`, and `replace: false` refuses a module whose id is installed. A [heavy filter](#heavy-filters) installs only with `allowHeavy: true`. A plug-in whose manifest lists [permissions](#permissions) installs only when `grant` lists every one of them, unless a grant is already recorded for a module with the same SHA-256. A request's `grant` and `allowHeavy` are refused except in a session started with `vectorcraft-cli --allow-plugin-grants`. With `hash`, a module whose SHA-256 differs is refused. A module whose `commandAllowlist` lists a command no plug-in may call is refused; ids no command has are listed as `unknownCommands` ([command calls](#command-calls)). |
+| `plugin.install` | `{"path": "/x/y.wasm"}` or a [JavaScript filter's](#javascript-filters) `.vcplugin` (desktop) or `{"dataBase64": "…", "name"?}`, `"replace"?: bool`, `"allowHeavy": bool = false`, `"grant"?: [permission]`, `"hash"?: "sha256 hex"` | Validates and installs a module; returns its `plugin.list` entry. The desktop app and `drawcraft-cli` keep it in the `Plug-ins` folder next to the preferences, so it is installed again after a restart (#2541). A module with other bytes than the plug-in installed with its id, or, with none installed, one whose id has [settings and a cache](#settings-and-cache) in the `Plug-ins` folder, installs only with `replace: true`, once the user agreed; it takes that plug-in's place and gets its settings and cache. The same module installs again without `replace`, and `replace: false` refuses a module whose id is installed. A [heavy filter](#heavy-filters) installs only with `allowHeavy: true`. A plug-in whose manifest lists [permissions](#permissions) installs only when `grant` lists every one of them, unless a grant is already recorded for a module with the same SHA-256. A request's `grant` and `allowHeavy` are refused except in a session started with `drawcraft-cli --allow-plugin-grants`. With `hash`, a module whose SHA-256 differs is refused. A module whose `commandAllowlist` lists a command no plug-in may call is refused; ids no command has are listed as `unknownCommands` ([command calls](#command-calls)). |
 | `plugin.inspect` | as `plugin.install`: `{"path"}` or `{"dataBase64", "name"?}` | Validates a module without installing it; returns the `plugin.list` entry it would have, plus `needsApproval` (true when installing it needs a person's approval), `needsReplace` (true when `plugin.install` needs `replace: true`), and the `commandAllowlist` ids no command has (`unknownCommands`) and those no plug-in may call (`refusedCommands`). |
 | `plugin.remove` | `{"id"}` | Uninstalls, and deletes it from the `Plug-ins` folder with its [settings and cache](#settings-and-cache). |
 | `plugin.clearCache` | `{"id"?}` | Deletes every entry in the [cache](#settings-and-cache) of plug-in `id`, or of every installed plug-in; settings stay. Returns `{"cleared": [id], "bytesFreed"}`. |
@@ -251,7 +251,7 @@ Inverse.
   letters and digits, ignoring case, as a built-in item or submenu of that menu (`Paste (in Place)` and Edit › Paste
   in Place, `Hide (Edges)` and View › Hide Edges; either label of one that switches between two), or as a command that
   a plug-in with a lower id, or an earlier command of the same plug-in, places in that menu. The desktop app and
-  `vectorcraft-cli` give the same result. `plugin.list` then gives the command's `menu` with
+  `drawcraft-cli` give the same result. `plugin.list` then gives the command's `menu` with
   `"placed": false`.
 - Commands of several plug-ins placed at the same spot are listed in plug-in id order, then in manifest order. A
   plug-in whose commands all name another menu is listed in Object › Plug-ins (or Effect › Plug-ins) as a single item,
@@ -302,7 +302,7 @@ to be installed at once. When the desktop app starts, its window shows while the
 finish. Plug-in commands, commands that edit a document, exports, File › Open, control-channel requests and files
 opened at launch wait for them first; view commands and queries chosen from a menu do not. Until then a live effect
 whose plug-in is still loading is drawn as if it weren't there, and another window's `plugin.list` reports the folder
-as `{"folder", "loading": true}`. A folder set later in Preferences, `vectorcraft-cli` and `plugin.reload` wait for
+as `{"folder", "loading": true}`. A folder set later in Preferences, `drawcraft-cli` and `plugin.reload` wait for
 the loads before they go on. A module whose load panics is skipped with a log record and listed as one that
 [didn't load](#plug-ins-that-didnt-load), and the others install. So is a module whose read and load take 10 s or longer (VectorCraft's own limit), also one that would have
 finished later, such as a module on a slow network share. The launch marker names every module still loading, so when
@@ -466,7 +466,7 @@ how much there is only once the run has ended.
 
 - **Installing asks first.** Install Plug-in… and File › Open show what the filter asks for, with its ID and file
   SHA-256, and install it once the user clicks OK (see [Permissions](#permissions) for who can). `plugin.install` refuses it without `allowHeavy: true`,
-  and refuses `allowHeavy` from a request except in a session started with `vectorcraft-cli --allow-plugin-grants`
+  and refuses `allowHeavy` from a request except in a session started with `drawcraft-cli --allow-plugin-grants`
   (`plugin.inspect` shows the budget beforehand). A filter kept in the `Plug-ins` folder was agreed to and is installed
   again at startup. The Additional Plug-ins Folder skips heavy filters with a note in its report, since loading a folder
   asks nobody.
@@ -567,7 +567,7 @@ capability model proposed for PhotoCraft plug-ins
   needs no approval still installs at once from any request. This is VectorCraft's own rule.
 - `plugin.install` refuses the module, naming the permissions it needs, unless this module already has a recorded grant
   (`plugin.inspect`'s `needsApproval` tells it beforehand). A request's `grant` is refused too: `plugin.install` takes
-  it only with the approval the dialog gives. A `vectorcraft-cli mcp` or `run` started with `--allow-plugin-grants`
+  it only with the approval the dialog gives. A `drawcraft-cli mcp` or `run` started with `--allow-plugin-grants`
   takes `grant` and `allowHeavy` from any request; only the person starting the process can set that flag, and it
   doesn't apply to a running app. `mcp` refuses the flag together with `--automation-read-root` or
   `--automation-write-root`: a server confined to folders has no plug-in store, so it reads no `grants.json`, and a
@@ -575,7 +575,7 @@ capability model proposed for PhotoCraft plug-ins
   mode and the CLI install a module that lists permissions only when its hash is recorded in the shared `grants.json`.
   A person's approval in the desktop app records it, and so does a `grant` accepted under `--allow-plugin-grants`. A
   recorded grant counts as approved in later sessions without the flag and in the desktop app. With
-  `VECTORCRAFT_NO_PREFS` set there is no store, and a `grant` accepted under the flag lasts for that session only.
+  `DRAWCRAFT_NO_PREFS` set there is no store, and a `grant` accepted under the flag lasts for that session only.
   With `--allow-plugin-grants`, pass `hash` set to the `plugin.inspect` entry's `hash` so that the module installed is
   the one the user saw.
 - The approval protects against plug-ins and automation clients (MCP, scripts and CLI requests): none of them can
@@ -614,7 +614,7 @@ capability model proposed for PhotoCraft plug-ins
   if the other plug-in would need `replace: true` or the changed grant no longer approves the module. A
   `plugin.remove` in another session waits until the install has written the `Plug-ins` folder, and then removes the
   module and its grant. Loading the `Plug-ins` folder or a plug-ins folder in another session waits for it too.
-  Another process using the same `Plug-ins` folder, for example `vectorcraft-cli` beside the app, waits as well: each
+  Another process using the same `Plug-ins` folder, for example `drawcraft-cli` beside the app, waits as well: each
   window or process locks `disabled.lock` in the folder while it reads and changes the stored modules, `grants.json`,
   `disabled.json` and the plug-ins' settings and caches. An install therefore keeps a module with its own grant, and a
   grant or setting written in one process does not undo one written in another. When `disabled.lock` can't be
@@ -635,7 +635,7 @@ capability model proposed for PhotoCraft plug-ins
   stops counting in either of these cases
   does not count for any session in the same process that uses the same `Plug-ins` folder, by any path to it, until
   `grants.json` can be written for that plug-in, as when the plug-in is granted again. Another process on the same
-  folder, for example `vectorcraft-cli` beside the app, still reads `grants.json` as it is written. A grant for the
+  folder, for example `drawcraft-cli` beside the app, still reads `grants.json` as it is written. A grant for the
   same id kept in another `Plug-ins` folder counts. In Safe Mode, and for a stored module that the user disabled,
   VectorCraft does not read the module, and `grants.json` keeps the grant for its id. The Additional Plug-ins Folder
   and `plugin.reload` do not change the `Plug-ins` folder: when they leave a module that lists no permissions under an
@@ -693,7 +693,7 @@ each time it is drawn, and a paint linked to a global swatch is drawn in that sw
 `mac` is an HMAC-SHA-256 ([RFC 2104](https://www.rfc-editor.org/rfc/rfc2104)), in lower-case hexadecimal, of the
 folder the file is in, the `generation` and the `grants` list written as compact JSON. The key is 32 random bytes that
 VectorCraft makes when it records the first grant. VectorCraft keeps the key in the system key store, as the secret of
-the account `hmac-sha256-v1` of the service `org.storytold.vectorcraft.plugin-grants`, written as 64 lower-case
+the account `hmac-sha256-v1` of the service `dev.draftcraft.drawcraft.plugin-grants`, written as 64 lower-case
 hexadecimal digits, and never in a file:
 
 - On macOS the key is in the user's Keychain.
@@ -705,7 +705,7 @@ When VectorCraft can't connect to the key store, it tries again the next time it
 starts after VectorCraft is used without a restart. VectorCraft reads the key from the key store each time it checks or
 signs `grants.json`, so a key removed or replaced there is not used.
 
-VectorCraft makes the key while it holds `vectorcraft-plugin-grant-key.lock` in `%LOCALAPPDATA%` on Windows, in the
+VectorCraft makes the key while it holds `dev.draftcraft.drawcraft.plugin-grant-key.lock` in `%LOCALAPPDATA%` on Windows, in the
 temporary folder on macOS, and in `$XDG_RUNTIME_DIR` elsewhere. When that file can't be locked, or `%LOCALAPPDATA%` or
 `$XDG_RUNTIME_DIR` is not set, no key is made, and approvals last for the session only, as when the key store can't be
 reached.
@@ -744,7 +744,7 @@ When the key store can't be reached (it is locked, or a headless Linux session h
 for the id is not replaced, and `plugin.remove` of a plug-in returns an error and leaves the plug-in installed, as for a
 grant that can't be removed. This also happens when there is no `grants.json` or the file doesn't name the plug-in.
 `plugin.remove` of an id that isn't installed deletes the module stored for it that didn't load, such as one an
-earlier version's `grants.json` approved, and returns `{removed}`. With `VECTORCRAFT_NO_PREFS` set there is no plug-in store, and the web build keeps no grants file. The
+earlier version's `grants.json` approved, and returns `{removed}`. With `DRAWCRAFT_NO_PREFS` set there is no plug-in store, and the web build keeps no grants file. The
 MAC does not protect against another program running as the same user, which can read the key from the key store or
 change VectorCraft itself.
 
@@ -866,7 +866,7 @@ the run waits for it. A live effect runs while the art draws, so keep the entrie
   automatic eviction: a write past a cap fails with `-4`, and the plug-in or the user clears entries. A cache write
   also fails with `-4` when the `cache` folder holds more than 8,192 items; clearing the cache removes every file in
   it.
-- The desktop app and `vectorcraft-cli` keep them in a folder named from the id under `storage/` in the `Plug-ins`
+- The desktop app and `drawcraft-cli` keep them in a folder named from the id under `storage/` in the `Plug-ins`
   folder (ids that differ only in case get two folders): `settings.json` and a `cache` folder with one file per entry,
   named by the host. A settings file that is too large or doesn't parse is moved to `settings.unreadable.json`,
   replacing an earlier one there, and the settings start empty. A link in that folder is refused (`-5`). Writes go to a
@@ -970,7 +970,7 @@ or the document's contents.
   in each frame, after the work that finished in the background and again at the end of the frame, after the canvas,
   panels, dialogs and window keys have run, so a burst of selection changes in one frame is one `selection.changed` and an idle window does
   not hold an event back. Requests through the control channel, and through MCP in remote mode, run in the desktop app
-  and are delivered by the frame too, and several of them can run in one frame. `vectorcraft-cli` and headless MCP
+  and are delivered by the frame too, and several of them can run in one frame. `drawcraft-cli` and headless MCP
   deliver after each request, also one that fails: a save in a `command.batch` whose later step fails still gives its
   `document.saved`. Opens and saves are each their own event, in order, and are delivered even when the
   document closed before the delivery. The opens and saves of a running script wait until its run ends, also

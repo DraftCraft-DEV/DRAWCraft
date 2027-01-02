@@ -8,8 +8,8 @@
 //! program reads them from the folder installed beside it (`src/font_folder.rs`). The folder also
 //! holds the `assets/fonts` files that `build/font_folder.rs` lists (`font_folder_bundled.rs`).
 //! `CRAFT_FONTS_REQUIRED=1` turns a bad checkout into a build error (release builds). Nothing is
-//! fetched: the build reads only the local checkout. With `VECTORCRAFT_EMBED_FONTS=1` a desktop build
-//! compiles every face in and has no font folder (the nightly builds, and `cargo install`).
+//! fetched: the build reads only the local checkout. With `DRAWCRAFT_EMBED_FONTS=1` (or
+//! `VECTORCRAFT_EMBED_FONTS=1`) a desktop build compiles every face in and has no font folder (the nightly builds, and `cargo install`).
 //!
 //! Web (wasm32) builds embed only the UI font, BIZ UDPGothic Regular (~4.7 MB): the browser has no
 //! system fonts, and all four fonts (~24 MB) would push the `.wasm` past static hosts' per-file
@@ -51,19 +51,21 @@ fn main() {
             None => embed,
         }
     };
-    println!("cargo::rerun-if-env-changed={}", font_folder::EMBED_VAR);
+    // Each variable under DRAWCraft's name and under VectorCraft's (`font_folder::env_var`).
+    for var in [font_folder::EMBED_VAR, font_folder::PACKAGED_VAR, font_folder::BUILD_SHA_VAR] {
+        println!("cargo::rerun-if-env-changed={var}");
+        println!("cargo::rerun-if-env-changed={}", font_folder::upstream_name(var));
+    }
     println!("cargo::rustc-check-cfg=cfg(embedded_fonts)");
-    // `VECTORCRAFT_EMBED_FONTS=1` compiles every face into a desktop build, as web builds are.
-    let embed_all = !wasm && std::env::var_os(font_folder::EMBED_VAR).is_some_and(|v| v == "1");
+    // `DRAWCRAFT_EMBED_FONTS=1` compiles every face into a desktop build, as web builds are.
+    let embed_all = !wasm && font_folder::env_var(font_folder::EMBED_VAR).is_some_and(|v| v == "1");
     if embed_all {
         println!("cargo::rustc-cfg=embedded_fonts");
     }
-    println!("cargo::rerun-if-env-changed={}", font_folder::PACKAGED_VAR);
-    println!("cargo::rerun-if-env-changed={}", font_folder::BUILD_SHA_VAR);
     println!("cargo::rustc-check-cfg=cfg(font_folder_packaged)");
-    let packaged = match std::env::var_os(font_folder::PACKAGED_VAR) {
+    let packaged = match font_folder::env_var(font_folder::PACKAGED_VAR) {
         Some(value) => value == "1",
-        None => std::env::var_os(font_folder::BUILD_SHA_VAR).is_some_and(|value| !value.is_empty()),
+        None => font_folder::env_var(font_folder::BUILD_SHA_VAR).is_some_and(|value| !value.is_empty()),
     };
     if packaged {
         println!("cargo::rustc-cfg=font_folder_packaged");

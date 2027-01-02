@@ -1,30 +1,34 @@
-//! VectorCraft desktop app.
+//! DRAWCraft desktop app.
 //!
-//! Usage: `vectorcraft [--control <port> [--automation-read-root <dir>]... [--automation-write-root <dir>]...]
+//! Usage: `drawcraft [--control <port> [--automation-read-root <dir>]... [--automation-write-root <dir>]...]
 //! [--in-window-menus] [--new-instance] [--safe-mode] [--present-mode <mode>] [--frame-latency <frames>] [--] [files…]`,
-//! `vectorcraft --version`, `vectorcraft --help` (or `-h`)
+//! `drawcraft --version`, `drawcraft --help` (or `-h`)
 //!
 //! Any other argument starting with '-' (not `-` alone) is an error; after `--`, every argument is
 //! a file.
 //!
-//! Files given while VectorCraft already runs open in that window, unless `--new-instance` is given
+//! Files given while DRAWCraft already runs open in that window, unless `--new-instance` is given
 //! (Windows and Linux; `single_instance`).
 //!
-//! `--in-window-menus` (or `VECTORCRAFT_IN_WINDOW_MENUS=1`) keeps the menus inside the window on
+//! `--in-window-menus` (or `DRAWCRAFT_IN_WINDOW_MENUS=1`) keeps the menus inside the window on
 //! macOS instead of the macOS menu bar.
 //!
-//! `--control <port>` (or `VECTORCRAFT_CONTROL_PORT`; a port from 0 to 65535, 0 picking a free
+//! `--control <port>` (or `DRAWCRAFT_CONTROL_PORT`; a port from 0 to 65535, 0 picking a free
 //! one, or the app doesn't start) starts a localhost JSON-lines control server:
 //! `{"id":1,"method":"ui.inspect","params":{}}` → `{"id":1,"ok":true,"result":…}`.
-//! `--control-token <token>` (or `VECTORCRAFT_CONTROL_TOKEN`) or `--control-token-file <file>`
-//! (or `VECTORCRAFT_CONTROL_TOKEN_FILE`) sets the token each connection sends first.
+//! `--control-token <token>` (or `DRAWCRAFT_CONTROL_TOKEN`) or `--control-token-file <file>`
+//! (or `DRAWCRAFT_CONTROL_TOKEN_FILE`) sets the token each connection sends first. VectorCraft's
+//! `VECTORCRAFT_CONTROL_*` variables are not read (`vectorcraft_doc::app_env::OWN_ONLY`).
 //! See `vectorcraft_ui_egui::control` for the methods. `--automation-read-root` and
-//! `--automation-write-root` (or `VECTORCRAFT_AUTOMATION_READ_ROOT` / `_WRITE_ROOT`) confine the
+//! `--automation-write-root` (or `DRAWCRAFT_AUTOMATION_READ_ROOT` / `_WRITE_ROOT`) confine the
 //! files its requests read and write (`vectorcraft_engine::file_access`); the person at the
 //! keyboard isn't confined.
 //!
-//! `--present-mode` and `--frame-latency` (or `VECTORCRAFT_PRESENT_MODE` / `_FRAME_LATENCY`) change
+//! `--present-mode` and `--frame-latency` (or `DRAWCRAFT_PRESENT_MODE` / `_FRAME_LATENCY`) change
 //! how the window's frames reach the display (`presentation`).
+//!
+//! Except for the control channel's, each `DRAWCRAFT_` variable is also read under VectorCraft's
+//! `VECTORCRAFT_` name when DRAWCraft's is unset (`vectorcraft_doc::app_env`).
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 
 mod agent_settings;
@@ -204,12 +208,12 @@ fn home_monitor(window: &winit::window::Window, monitors: &[craft::behavior::Mon
 
 /// The window, Dock, taskbar and app-switcher icon (`assets/app-icon/`, see its README). macOS gets
 /// the version with Apple's transparent margin; elsewhere the full-bleed tile. The app ID matches
-/// `packaging/linux/ai.storyteller.vectorcraft.desktop` so Wayland docks find the launcher icon.
+/// `packaging/linux/dev.draftcraft.drawcraft.desktop` so Wayland docks find the launcher icon.
 fn app_icon() -> egui::IconData {
     #[cfg(target_os = "macos")]
     let png: &[u8] = include_bytes!("../../../assets/app-icon/vectorcraft-macos-512.png");
     #[cfg(not(target_os = "macos"))]
-    let png: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.storyteller.vectorcraft.png");
+    let png: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/dev.draftcraft.drawcraft.png");
     eframe::icon_data::from_png_bytes(png).unwrap_or_default()
 }
 
@@ -326,36 +330,36 @@ struct App {
     metal_layers: bool,
 }
 
-/// `vectorcraft --help`. Headless work (convert, run, MCP) is `vectorcraft-cli`'s.
+/// `drawcraft --help`. Headless work (convert, run, MCP) is `drawcraft-cli`'s.
 const USAGE: &str = "\
-Usage: vectorcraft [options] [files…]
+Usage: drawcraft [options] [files…]
 
-Opens the VectorCraft desktop app with the given files.
+Opens the DRAWCraft desktop app with the given files.
 
 Options:
   --control <port>               Start the localhost JSON-lines control server on <port>
-                                 (or VECTORCRAFT_CONTROL_PORT)
+                                 (or DRAWCRAFT_CONTROL_PORT)
   --control-token <token>        The token control connections send first
-                                 (or VECTORCRAFT_CONTROL_TOKEN)
+                                 (or DRAWCRAFT_CONTROL_TOKEN)
   --control-token-file <file>    Read that token from <file>
-                                 (or VECTORCRAFT_CONTROL_TOKEN_FILE)
+                                 (or DRAWCRAFT_CONTROL_TOKEN_FILE)
   --automation-read-root <dir>   Confine the files control requests read to <dir>
                                  (may be given more than once)
   --automation-write-root <dir>  Confine the files control requests write to <dir>
                                  (may be given more than once)
   --in-window-menus              Keep the menus inside the window on macOS
-                                 (or VECTORCRAFT_IN_WINDOW_MENUS=1)
-  --new-instance                 Open the files in a new window even when VectorCraft
+                                 (or DRAWCRAFT_IN_WINDOW_MENUS=1)
+  --new-instance                 Open the files in a new window even when DRAWCraft
                                  already runs (Windows and Linux)
   --safe-mode                    Start without plug-ins: none loads or runs until
-                                 VectorCraft starts normally (Help › Safe Mode); the
+                                 DRAWCraft starts normally (Help › Safe Mode); the
                                  files open in a new window, as with --new-instance
   --present-mode <mode>          How frames reach the display: fifo (vsync),
                                  autovsync (the default; relaxed vsync where the
                                  driver offers it) or novsync
-                                 (or VECTORCRAFT_PRESENT_MODE)
+                                 (or DRAWCRAFT_PRESENT_MODE)
   --frame-latency <frames>       Frames the display may queue, 1 to 3 (the default
-                                 is 1) (or VECTORCRAFT_FRAME_LATENCY); with either
+                                 is 1) (or DRAWCRAFT_FRAME_LATENCY); with either
                                  one set, the files open in a new window, as with
                                  --new-instance
   --version                     Print the version and exit
@@ -364,8 +368,11 @@ Options:
 
 Any other argument starting with '-' is an error.
 
-Without a window (converting, scripting, the MCP server), use vectorcraft-cli:
-  vectorcraft-cli --help
+Each DRAWCRAFT_ variable above but the DRAWCRAFT_CONTROL_ ones is also read as
+VECTORCRAFT_... when the DRAWCRAFT_ one is unset.
+
+Without a window (converting, scripting, the MCP server), use drawcraft-cli:
+  drawcraft-cli --help
 ";
 
 /// The command line's options other than the automation roots and the control port.
@@ -402,7 +409,7 @@ impl<I: Iterator<Item = std::ffi::OsString>> Iterator for TextArgs<I> {
 }
 
 /// Reads the arguments after the program name. The automation roots, the control port and the
-/// presentation overrides (with `VECTORCRAFT_PRESENT_MODE` and `VECTORCRAFT_FRAME_LATENCY` filling
+/// presentation overrides (with `DRAWCRAFT_PRESENT_MODE` and `DRAWCRAFT_FRAME_LATENCY` filling
 /// what the flags leave unset) go into `roots_args`, `control` and `presentation`. `Err` is the exit code
 /// when the process ends here: `--version` and `--help` print and succeed; a bad automation or
 /// presentation option, an unknown option, or an option or option value that is not valid Unicode
@@ -418,7 +425,7 @@ fn read_command_line(
     let mut args = TextArgs { args, not_unicode: None };
     let mut files = Vec::new();
     let mut not_unicode = Vec::new();
-    let mut in_window_menus = std::env::var_os("VECTORCRAFT_IN_WINDOW_MENUS").is_some_and(|v| !v.is_empty() && v != "0");
+    let mut in_window_menus = vectorcraft_engine::doc::app_env::var_os("IN_WINDOW_MENUS").is_some_and(|v| !v.is_empty() && v != "0");
     let mut new_instance = false;
     let mut safe_mode = false;
     let mut unknown = None;
@@ -430,9 +437,9 @@ fn read_command_line(
                 if let Some((option, _)) = a.split_once('=') {
                     // Either part may contain invalid Unicode. Show only the option name because
                     // the value may be a token.
-                    let _ = writeln!(std::io::stderr(), "vectorcraft: {option} or its value is not valid Unicode");
+                    let _ = writeln!(std::io::stderr(), "drawcraft: {option} or its value is not valid Unicode");
                 } else {
-                    let _ = writeln!(std::io::stderr(), "vectorcraft: {a} is not valid Unicode; put -- before a file whose name starts with '-'");
+                    let _ = writeln!(std::io::stderr(), "drawcraft: {a} is not valid Unicode; put -- before a file whose name starts with '-'");
                 }
                 return Err(std::process::ExitCode::FAILURE);
             }
@@ -452,14 +459,14 @@ fn read_command_line(
             .and_then(|taken| if taken { Ok(true) } else { presentation.consume(&a, &mut args) });
         if args.not_unicode.take().is_some() {
             // Report only the option name because the value may be a token.
-            let _ = writeln!(std::io::stderr(), "vectorcraft: the value of {a} is not valid Unicode");
+            let _ = writeln!(std::io::stderr(), "drawcraft: the value of {a} is not valid Unicode");
             return Err(std::process::ExitCode::FAILURE);
         }
         match consumed {
             Ok(true) => continue,
             Ok(false) => {}
             Err(e) => {
-                eprintln!("vectorcraft: {e}");
+                eprintln!("drawcraft: {e}");
                 return Err(std::process::ExitCode::FAILURE);
             }
         }
@@ -470,9 +477,10 @@ fn read_command_line(
             "--version" => {
                 // A nightly says what it is, like the early answer; a stable build's line is unchanged.
                 let line = match build_flavor::COMPILED {
-                    build_flavor::BuildFlavor::Stable => format!("vectorcraft {}\n", vectorcraft_ui_egui::os_window::version()),
+                    build_flavor::BuildFlavor::Stable => format!("drawcraft {}\n", vectorcraft_ui_egui::os_window::version()),
                     build_flavor::BuildFlavor::NightlyV1 => {
-                        format!("VectorCraft {}\n", build_flavor::version(build_flavor::COMPILED, vectorcraft_ui_egui::os_window::version()))
+                        let version = build_flavor::version(build_flavor::COMPILED, vectorcraft_ui_egui::os_window::version());
+                        format!("{} {version}\n", vectorcraft_ui_egui::os_window::APP_NAME)
                     }
                 };
                 let _ = std::io::Write::write_all(&mut std::io::stdout(), line.as_bytes());
@@ -498,19 +506,19 @@ fn read_command_line(
         }
     }
     if let Some(a) = unknown {
-        eprintln!("vectorcraft: unknown option {a}; see vectorcraft --help, or put -- before a file whose name starts with '-'");
+        eprintln!("drawcraft: unknown option {a}; see drawcraft --help, or put -- before a file whose name starts with '-'");
         return Err(std::process::ExitCode::FAILURE);
     }
     // After the arguments: the flags, `--version` and `--help` win over a bad environment value.
-    match presentation.with_env(std::env::var_os("VECTORCRAFT_PRESENT_MODE"), std::env::var_os("VECTORCRAFT_FRAME_LATENCY")) {
+    match presentation.with_env(vectorcraft_engine::doc::app_env::var_os("PRESENT_MODE"), vectorcraft_engine::doc::app_env::var_os("FRAME_LATENCY")) {
         Ok(overrides) => *presentation = overrides,
         Err(e) => {
-            eprintln!("vectorcraft: {e}");
+            eprintln!("drawcraft: {e}");
             return Err(std::process::ExitCode::FAILURE);
         }
     }
     for name in &not_unicode {
-        let _ = writeln!(std::io::stderr(), "vectorcraft: {name}: {NOT_UNICODE}");
+        let _ = writeln!(std::io::stderr(), "drawcraft: {name}: {NOT_UNICODE}");
     }
     Ok(CommandLine { files, in_window_menus, new_instance, safe_mode, not_unicode })
 }
@@ -532,7 +540,8 @@ fn opens_through_xwayland(pref: Option<&str>) -> bool {
             "opening the window on Wayland, where an attached pen is read through the compositor's tablet protocol if the compositor offers it: there is no X display (DISPLAY is unset) to open it through XWayland"
         ),
         Choice::NativeWayland => log::info!(
-            "VECTORCRAFT_NATIVE_WAYLAND is set: opening the window on Wayland, where an attached pen is read through the compositor's tablet protocol if the compositor offers it"
+            "{} is set: opening the window on Wayland, where an attached pen is read through the compositor's tablet protocol if the compositor offers it",
+            vectorcraft_engine::doc::app_env::shown_name("NATIVE_WAYLAND")
         ),
         Choice::NoPen => log::info!("no pen in /proc/bus/input/devices: opening the window on Wayland"),
         Choice::NoDeviceList(e) => log::warn!("can't look for a pen ({e}): opening the window on Wayland, where a pen does not reach it"),
@@ -551,7 +560,7 @@ fn opens_through_xwayland(pref: Option<&str>) -> bool {
         return false;
     }
     if let Choice::Pen(name) = &choice {
-        log::info!("pen found ({name}): opening the window through XWayland, where the pen works (VECTORCRAFT_NATIVE_WAYLAND=1 keeps Wayland)");
+        log::info!("pen found ({name}): opening the window through XWayland, where the pen works (DRAWCRAFT_NATIVE_WAYLAND=1 keeps Wayland)");
     } else {
         log::info!("opening the window through XWayland (Preferences › User Interface › Linux Display Server)");
     }
@@ -587,12 +596,13 @@ fn channel_name() -> &'static str {
 /// app has no message box of its own before eframe starts (its dialogs are egui windows), so the
 /// text goes to standard error, which a Launcher launch records.
 fn report_launch_profile_error(error: &str) {
-    eprintln!("VectorCraft launch profile: {error}");
+    eprintln!("{} launch profile: {error}", vectorcraft_ui_egui::os_window::APP_NAME);
 }
 
 fn write_nightly_version() {
     use std::io::Write as _;
-    let line = format!("VectorCraft {}\n", build_flavor::version(build_flavor::COMPILED, env!("VECTORCRAFT_BUILT_VERSION")));
+    let version = build_flavor::version(build_flavor::COMPILED, env!("VECTORCRAFT_BUILT_VERSION"));
+    let line = format!("{} {version}\n", vectorcraft_ui_egui::os_window::APP_NAME);
     let _ = std::io::stdout().write_all(line.as_bytes());
 }
 
@@ -647,8 +657,8 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
 }
 
 /// Agents in the open window (`vectorcraft_ui_egui::agents`): while the person lets agents use
-/// VectorCraft (“Let AI agents use this window”, or with the `AI-MCP` flag the ArtCraft Launcher's switch), the window serves agents on loopback and publishes the connection in its
-/// settings folder, where `vectorcraft-cli mcp` finds it. A connection file a crashed run left is
+/// DRAWCraft (“Let AI agents use this window”, or with the `AI-MCP` flag the ArtCraft Launcher's switch), the window serves agents on loopback and publishes the connection in its
+/// settings folder, where `drawcraft-cli mcp` finds it. A connection file a crashed run left is
 /// removed first. With `--control` (`control_port`, served by `launched`) that channel serves the
 /// whole run and the link stays off. A nightly and a run without preferences have no link.
 fn agents_link(ctx: &egui::Context, control_port: Option<u16>, launched: Option<&Listening>) -> Option<vectorcraft_ui_egui::agents::Agents> {
@@ -665,7 +675,7 @@ fn agents_link(ctx: &egui::Context, control_port: Option<u16>, launched: Option<
         agent_settings::write_settings(&save_dir, settings, connect_agents)
             .map_err(|e| format!("couldn't save the agent settings in {}: {e}", save_dir.display()))
     });
-    let version = format!("VectorCraft {}", env!("VECTORCRAFT_BUILT_VERSION"));
+    let version = format!("{} {}", vectorcraft_ui_egui::os_window::APP_NAME, env!("VECTORCRAFT_BUILT_VERSION"));
     // Settings and consent from one read of the file, read again whenever another window saves, so
     // a revoke there stops this window's link too.
     let ((settings, connect_agents), reload) = agent_settings::read_and_follow(&dir);
@@ -683,12 +693,14 @@ type ControlChannel = (Option<u16>, Option<(String, String)>);
 /// file is read and nothing listens.
 fn control_channel(control: &automation_args::ControlArg, nightly: bool) -> Result<ControlChannel, String> {
     if nightly {
-        if control.options().port.is_some() || std::env::var_os("VECTORCRAFT_CONTROL_PORT").is_some() {
-            eprintln!("vectorcraft: the control channel is off in a nightly build");
+        if control.options().port.is_some() || vectorcraft_engine::doc::app_env::own_var_os("CONTROL_PORT").is_some() {
+            eprintln!("drawcraft: the control channel is off in a nightly build");
         }
         return Ok((None, None));
     }
-    let options = ControlOptions::resolve(control.options(), &EnvNames::for_app("VECTORCRAFT")).map_err(|e| e.to_string())?;
+    // DRAWCraft's names only: VectorCraft's would share its control port and token.
+    let options =
+        ControlOptions::resolve(control.options(), &EnvNames::for_app(vectorcraft_engine::doc::app_env::PREFIX)).map_err(|e| e.to_string())?;
     let port = options.port;
     // Read before the window opens: a token file that can't be read keeps the app from starting
     // rather than leaving the channel open without one.
@@ -714,7 +726,11 @@ fn previous_nightly_session_was_unclean(nightly: bool) -> bool {
 
 /// The first log lines: the version and channel, then a nightly's profile root.
 fn log_startup(nightly: bool) {
-    log::info!("VectorCraft {} ({})", vectorcraft_ui_egui::os_window::version(), channel_name());
+    log::info!("{} {} ({})", vectorcraft_ui_egui::os_window::APP_NAME, vectorcraft_ui_egui::os_window::version(), channel_name());
+    // VectorCraft's settings and control variables are left to VectorCraft: say so, once.
+    for warning in vectorcraft_engine::doc::app_env::ignored_warnings() {
+        log::warn!("{warning}");
+    }
     if nightly {
         log::info!("nightly profile: {}", nightly_root().map(|root| root.display().to_string()).unwrap_or_default());
     }
@@ -768,9 +784,8 @@ fn main() -> std::process::ExitCode {
     // Validate roots before logging, font scans, preferences or the window: a missing value
     // must not clear an environment root and start the control channel without confinement.
     let mut control = automation_args::ControlArg::default();
-    let root_env = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(std::path::PathBuf::from);
-    let mut roots_args =
-        automation_args::AutomationArgs::new(root_env("VECTORCRAFT_AUTOMATION_READ_ROOT"), root_env("VECTORCRAFT_AUTOMATION_WRITE_ROOT"));
+    let root_env = |suffix: &str| vectorcraft_engine::doc::app_env::var_os(suffix).filter(|v| !v.is_empty()).map(std::path::PathBuf::from);
+    let mut roots_args = automation_args::AutomationArgs::new(root_env("AUTOMATION_READ_ROOT"), root_env("AUTOMATION_WRITE_ROOT"));
     let mut presentation = presentation::Overrides::default();
     // A nightly's profile tokens were consumed by `prepare_launch`; a stable launch's arguments
     // come back unchanged. Read as `OsString`: `std::env::args` panics on a name that is not
@@ -783,13 +798,13 @@ fn main() -> std::process::ExitCode {
     let automation_args::AutomationArgs { read_roots, write_roots, .. } = roots_args;
     // After the arguments: the flags and `--version` win over a bad environment value.
     let (control_port, control_token) = control_channel(&control, nightly).unwrap_or_else(|message| {
-        eprintln!("vectorcraft: {message}");
+        eprintln!("drawcraft: {message}");
         std::process::exit(1)
     });
     // Before desktop services, so every start-up warning is recorded (`logging`).
     let logger = logging::install();
     log_startup(nightly);
-    // Files opened from the file manager while VectorCraft runs open in its window (#4892). Before
+    // Files opened from the file manager while DRAWCraft runs open in its window (#4892). Before
     // the log file is attached: a launch that hands its files over leaves the running app's log be.
     #[cfg(not(target_os = "macos"))]
     // A launch that sets the presentation runs as its own app: a running app keeps its own surface.
@@ -801,7 +816,7 @@ fn main() -> std::process::ExitCode {
     }
     #[cfg(target_os = "macos")]
     let _ = new_instance;
-    // Before any clipboard: every system clipboard of the process names VectorCraft's own copy alike.
+    // Before any clipboard: every system clipboard of the process names the app's own copy alike.
     vectorcraft_ui_egui::sysclip::register_formats();
     // Before the first render: the cores the process may run on.
     #[cfg(windows)]
@@ -811,7 +826,7 @@ fn main() -> std::process::ExitCode {
     system_fonts::install();
     #[cfg(target_os = "macos")]
     mac_fonts::install();
-    // VectorCraft's own Fonts folder, which text.addFontFiles copies fonts into.
+    // DRAWCraft's own Fonts folder, which text.addFontFiles copies fonts into.
     prefs_dir::install_fonts();
     // Language packs: installs and index fetches run on their own threads, so the window keeps
     // working while a pack downloads.
@@ -824,7 +839,10 @@ fn main() -> std::process::ExitCode {
     if let Some(logger) = logger {
         match log_dir().filter(|_| prefs_enabled()) {
             Some(dir) => match logging::attach(logger, &dir) {
-                Ok(path) => log::info!("VectorCraft {}, log file {}", vectorcraft_ui_egui::os_window::version(), path.display()),
+                Ok(path) => {
+                    let (name, version) = (vectorcraft_ui_egui::os_window::APP_NAME, vectorcraft_ui_egui::os_window::version());
+                    log::info!("{name} {version}, log file {}", path.display())
+                }
                 // Standard error only by now (`attach_dir` gave up on the file); unlike `eprintln!`, never panics.
                 Err(e) => log::warn!("no log file: {e}"),
             },
@@ -853,7 +871,7 @@ fn main() -> std::process::ExitCode {
             Ok(roots) => roots,
             Err(e) => {
                 log::error!("{e}");
-                eprintln!("vectorcraft: {e}");
+                eprintln!("drawcraft: {e}");
                 return std::process::ExitCode::FAILURE;
             }
         }
@@ -913,7 +931,7 @@ fn main() -> std::process::ExitCode {
     #[cfg(not(target_os = "linux"))]
     let forced_to_x11 = false;
     // A window forced onto XWayland runs on X11. Resolve the frame for that backend, the saved
-    // title bar options and `VECTORCRAFT_TITLEBAR` before creating the window.
+    // title bar options and `DRAWCRAFT_TITLEBAR` (or `VECTORCRAFT_TITLEBAR`) before creating the window.
     let shell_info = desktop_shell_info(Backend::from_env(), forced_to_x11);
     // On Wayland with no cursor theme and no cursor-shape protocol, the system pointer stays and no
     // tool cursor is painted beside it (#2450, #5311, #11557).
@@ -925,7 +943,7 @@ fn main() -> std::process::ExitCode {
         cfg!(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd", target_os = "dragonfly")),
         engine_pref,
         |key| std::env::var(key).ok(),
-        |pref| decide_for(Prefix::new("VECTORCRAFT"), shell_info.backend, pref),
+        |pref| decide_for(Prefix::new(window_frame::env_prefix()), shell_info.backend, pref),
     );
     let titlebar_from_env = decision.overridden.is_some();
     let custom_titlebar = matches!(decision.frame, craft::window::policy::Frame::Integrated(_));
@@ -1136,7 +1154,7 @@ fn main() -> std::process::ExitCode {
                 // Loads started later (a preference change, the end of Safe Mode) are waited for,
                 // after the launch's own.
                 app.session.load_plugins_in_background(false);
-                // The saved PDF presets live in their own folder (also read by vectorcraft-cli),
+                // The saved PDF presets live in their own folder (also read by drawcraft-cli),
                 // which takes over from the copy the preferences file used to hold.
                 prefs_dir::attach_pdf_preset_store(&mut app.session);
                 // The custom dictionary's words, kept in their own file next to the preferences.
@@ -1164,7 +1182,7 @@ fn main() -> std::process::ExitCode {
                 }
                 // Data Recovery copies live next to the preferences too (none for runs without
                 // preferences, such as agents' test runs, unless the recoveryFolder preference is set).
-                if std::env::var_os("VECTORCRAFT_NO_PREFS").is_none() {
+                if prefs_enabled() {
                     app.session.recovery.set_default_folder(folder("Data Recovery"));
                 }
                 let graphics_loss = GraphicsLoss::default();
@@ -1303,7 +1321,7 @@ fn main() -> std::process::ExitCode {
                         }
                         Err(e) => {
                             log::error!("no control channel on port {port}: {e}");
-                            eprintln!("vectorcraft: can't listen on port {port}: {e}");
+                            eprintln!("drawcraft: can't listen on port {port}: {e}");
                         }
                     }
                 }
@@ -1389,7 +1407,7 @@ fn main() -> std::process::ExitCode {
     match outcome {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(e) => {
-            log::error!("VectorCraft stopped: {e}");
+            log::error!("{} stopped: {e}", vectorcraft_ui_egui::os_window::APP_NAME);
             std::process::ExitCode::FAILURE
         }
     }

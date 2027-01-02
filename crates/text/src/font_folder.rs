@@ -2,19 +2,20 @@
 //! ([`crate::CRAFT_FONTS`]) and the `assets/fonts` faces other than Source Sans 3 Regular, which
 //! desktop builds do not compile in. `build.rs` assembles it in `OUT_DIR/font-folder` and writes
 //! its tables; the packages install it as `fonts` beside the executable (Windows, the macOS CLI
-//! zip), as `Contents/Resources/fonts` (macOS app bundle), or as `share/vectorcraft/fonts` beside
+//! zip), as `Contents/Resources/fonts` (macOS app bundle), or as `share/drawcraft/fonts` beside
 //! `bin` (Linux and FreeBSD).
 //!
-//! The folder is found once, the first time a face is wanted: `VECTORCRAFT_FONTS_DIR` when it is
+//! The folder is found once, the first time a face is wanted: `DRAWCRAFT_FONTS_DIR` when it is
 //! set, else the first of those places (and then the build's own folder) that holds a listed file.
-//! `VECTORCRAFT_PACKAGED=1`, or a nonempty `VECTORCRAFT_BUILD_SHA` when `VECTORCRAFT_PACKAGED` is
+//! `DRAWCRAFT_PACKAGED=1`, or a nonempty `DRAWCRAFT_BUILD_SHA` when `DRAWCRAFT_PACKAGED` is
 //! unset, makes a packaged build and omits the build's own folder from lookup outside unit tests.
-//! Any other explicit `VECTORCRAFT_PACKAGED` value, including `0`, keeps the build's own folder in lookup.
-//! On first use, files in the installed folders are memory-mapped, and files in the build's own
-//! folder or the folder selected by `VECTORCRAFT_FONTS_DIR` are read into memory. Missing files,
-//! files that can't be opened, files of the wrong size, and unreadable faces are skipped with a
-//! warning, and text falls back to the other fonts. A build made with `VECTORCRAFT_EMBED_FONTS=1`
-//! lists no files here: it compiles every face in.
+//! Any other explicit `DRAWCRAFT_PACKAGED` value, including `0`, keeps the build's own folder in
+//! lookup. Each variable is also read under VectorCraft's `VECTORCRAFT_` name when DRAWCraft's is
+//! unset (`list::env_var`). On first use, files in the installed folders are memory-mapped, and
+//! files in the build's own folder or the folder selected by `DRAWCRAFT_FONTS_DIR` are read into
+//! memory. Missing files, files that can't be opened, files of the wrong size, and unreadable faces
+//! are skipped with a warning, and text falls back to the other fonts. A build made with
+//! `DRAWCRAFT_EMBED_FONTS=1` lists no files here: it compiles every face in.
 
 use std::fs::File;
 use std::io::Read as _;
@@ -55,7 +56,7 @@ pub(crate) static FOLDER: LazyLock<Folder> = LazyLock::new(|| {
     if files.is_empty() {
         return Folder::new(None, files);
     }
-    let override_dir = std::env::var_os(list::DIR_VAR).filter(|d| !d.is_empty()).map(PathBuf::from);
+    let override_dir = list::env_var(list::DIR_VAR).filter(|d| !d.is_empty()).map(PathBuf::from);
     let user_managed = override_dir.is_some();
     #[cfg(not(all(font_folder_packaged, not(test))))]
     let build_folder = Some(Path::new(env!("OUT_DIR")).join(list::BUILD_DIR));
@@ -264,8 +265,8 @@ fn read_at_most(input: impl std::io::Read, size: u64) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-/// Where the folder may be, in order: `VECTORCRAFT_FONTS_DIR` alone when it is set; else beside the
-/// executable, in the macOS bundle's `Resources`, under `share/vectorcraft` beside `bin`, and the
+/// Where the folder may be, in order: `DRAWCRAFT_FONTS_DIR` alone when it is set; else beside the
+/// executable, in the macOS bundle's `Resources`, under `share/drawcraft` beside `bin`, and the
 /// build's own folder when supplied.
 fn candidates(override_dir: Option<PathBuf>, build_folder: Option<&Path>) -> Vec<PathBuf> {
     if let Some(dir) = override_dir {
@@ -290,7 +291,7 @@ fn candidates(override_dir: Option<PathBuf>, build_folder: Option<&Path>) -> Vec
 
 /// The places beside an executable in `dir` that the packages install the folder to.
 fn beside(dir: &Path) -> [PathBuf; 3] {
-    [dir.join(list::NAME), dir.join("../Resources").join(list::NAME), dir.join("../share/vectorcraft").join(list::NAME)]
+    [dir.join(list::NAME), dir.join("../Resources").join(list::NAME), dir.join("../share/drawcraft").join(list::NAME)]
 }
 
 /// The first of `candidates` that holds any of `files`.
@@ -501,7 +502,7 @@ mod tests {
         let build_folder = PathBuf::from(list::BUILD_DIR);
         let exe = std::env::current_exe().unwrap();
         let dir = exe.parent().unwrap();
-        let installed = [dir.join(list::NAME), dir.join("../Resources").join(list::NAME), dir.join("../share/vectorcraft").join(list::NAME)];
+        let installed = [dir.join(list::NAME), dir.join("../Resources").join(list::NAME), dir.join("../share/drawcraft").join(list::NAME)];
         let without_build_folder = candidates(None, None);
         assert!(without_build_folder.starts_with(&installed));
         assert!(!without_build_folder.contains(&build_folder));
@@ -513,13 +514,12 @@ mod tests {
 
     #[test]
     fn the_folder_is_found_where_the_packages_put_it() {
-        let root =
-            temp_folder("find", &[("app/bin/vectorcraft", b"x"), ("app/share/vectorcraft/fonts/b/B.ttf", b"x"), ("other/fonts/readme.txt", b"x")]);
+        let root = temp_folder("find", &[("app/bin/drawcraft", b"x"), ("app/share/drawcraft/fonts/b/B.ttf", b"x"), ("other/fonts/readme.txt", b"x")]);
         // The first listed file is missing; the folder is still found by the second.
         let files = [("a/A.ttf", 1), ("b/B.ttf", 1)];
         // A `fonts` folder without the listed files is passed over.
         let candidates: Vec<PathBuf> = beside(&root.join("other")).into_iter().chain(beside(&root.join("app/bin"))).collect();
-        assert_eq!(find(&candidates, &files), Some(root.join("app/bin/../share/vectorcraft/fonts")));
+        assert_eq!(find(&candidates, &files), Some(root.join("app/bin/../share/drawcraft/fonts")));
         let _ = std::fs::remove_dir_all(root);
     }
 
