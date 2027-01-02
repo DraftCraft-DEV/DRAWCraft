@@ -98,7 +98,9 @@ pub(super) struct Writer<'a> {
 
 impl<'a> Writer<'a> {
     pub(super) fn new(clip: &'a Clipboard) -> Self {
-        let generator = Generator { app: "VectorCraft".into(), version: env!("CARGO_PKG_VERSION").into() };
+        // Upstream's name and base version, as in native files (`vectorcraft_doc::UPSTREAM_VERSION`),
+        // never DRAWCraft's own version: readers take the version for VectorCraft's.
+        let generator = Generator { app: "VectorCraft".into(), version: vectorcraft_doc::UPSTREAM_VERSION.into() };
         let mut w = Self {
             clip,
             doc: clip.to_document(),

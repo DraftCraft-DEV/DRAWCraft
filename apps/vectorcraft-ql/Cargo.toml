@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-description = "VectorCraft's macOS Quick Look extensions: the executables and their Objective-C side; the read path is vectorcraft-quicklook"
+description = "DRAWCraft's macOS Quick Look extensions: the executables and their Objective-C side; the read path is vectorcraft-quicklook"
 
 [lints]
 workspace = true
@@ -12,11 +12,11 @@ workspace = true
 # The two app-extension executables (packaging/macos/quicklook/README.md). On other systems each is
 # a stub that says so and exits.
 [[bin]]
-name = "vectorcraft-ql-thumbnail"
+name = "drawcraft-ql-thumbnail"
 path = "src/bin/thumbnail.rs"
 
 [[bin]]
-name = "vectorcraft-ql-preview"
+name = "drawcraft-ql-preview"
 path = "src/bin/preview.rs"
 
 # The extensions' Objective-C side: QLThumbnailProvider and QLPreviewProvider subclasses written

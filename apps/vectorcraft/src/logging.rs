@@ -4,9 +4,9 @@
 //! preferences (`prefs_path` in `main.rs`). Each start moves the previous log to
 //! `vectorcraft.1.log` (and that one to `.2`). A start while another instance still writes
 //! `vectorcraft.log` writes `vectorcraft-<pid>.log` instead and leaves the others alone. Runs
-//! without preferences (`VECTORCRAFT_NO_PREFS`) log to standard error only.
+//! without preferences (`DRAWCRAFT_NO_PREFS`) log to standard error only.
 //!
-//! A panic on any thread is logged as an error, `VectorCraft internal error: <message> (at
+//! A panic on any thread is logged as an error, `DRAWCraft internal error: <message> (at
 //! <file>:<line>, thread <name>)`, and once the log file is attached its backtrace is appended to
 //! `crash-<days since 1970>.log` in the same folder (`craft_platform::logs::crash`). The Windows
 //! release build has no standard error, so these files are the only record of a crash there. The
@@ -26,15 +26,16 @@ use craft::platform::logs::{self, AppLogger, LogNames, crash};
 
 pub use craft::platform::logs::timestamp;
 
-/// VectorCraft's log file names: `vectorcraft.log`, `vectorcraft.1.log`, and the filter
-/// `warn,vectorcraft*=info` when `RUST_LOG` is unset or blank.
+/// DRAWCraft's log file names: `vectorcraft.log`, `vectorcraft.1.log`, and the filter
+/// `warn,vectorcraft*=info` when `RUST_LOG` is unset or blank. The stem stays `vectorcraft` while the
+/// crates are still named `vectorcraft_*`, so the filter keeps matching their targets.
 pub const NAMES: LogNames = LogNames::new("vectorcraft");
 
 /// The logger [`install`] installed, for [`installed`].
 static INSTALLED: OnceLock<&'static AppLogger> = OnceLock::new();
 
-/// The name panics are logged under: `VectorCraft internal error: …`.
-const APP: &str = "VectorCraft";
+/// The name panics are logged under: `DRAWCraft internal error: …`.
+const APP: &str = "DRAWCraft";
 
 /// Install the logger and the panic hook that logs each panic; `None` when another logger was
 /// installed first. Call [`attach`] once the settings directory is known, or

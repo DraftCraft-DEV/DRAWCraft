@@ -52,7 +52,7 @@ These are the owner's decisions of 2026-12-29.
 
 - **`.drawcraft` is DRAWCraft's native format.** New files save as `.drawcraft`, and DRAWCraft keeps reading and writing `.vectorcraft` files.
 - **Renaming happens in two stages.**
-  1. While DRAWCraft is being built, rename what people and the operating system see: the programs, app id, settings folder, installers, and the `VECTORCRAFT_` environment variables. The old variable names still work.
+  1. While DRAWCraft is being built, rename what people and the operating system see: the programs, app id, settings folder, installers, and the `VECTORCRAFT_` environment variables. The old variable names still work, except the five that would point DRAWCraft at VectorCraft's settings or control channel (`CONFIG_DIR`, `NO_PREFS`, `CONTROL_PORT`, `CONTROL_TOKEN`, `CONTROL_TOKEN_FILE`; see `docs/development.md`).
   2. Before DRAWCraft goes public, take one last update from upstream. Then rename the packages, crates, folders and types from `vectorcraft-*` to `drawcraft-*`.
 
   After the second stage, upstream releases are ported by hand rather than merged.
@@ -60,6 +60,44 @@ These are the owner's decisions of 2026-12-29.
   - the pinned `craft-*` libraries, `craft-vectorcraft-format` among them;
   - the interchange names VectorCraft reads: the `.vectorcraft` extension, the `format` header, `application/x-vectorcraft`, and the `vectorcraft://` agent addresses;
   - credit lines naming VectorCraft.
+
+## Identities
+
+The operating system knows DRAWCraft by these values. Once a release has shipped with them they never change: a
+new UpgradeCode or component GUID would make Windows install a second DRAWCraft beside the first instead of
+upgrading it, and a new app id or settings folder would lose every user's settings.
+
+| What | Value |
+|---|---|
+| App id, settings folder, Flatpak and macOS bundle id | `dev.draftcraft.drawcraft` |
+| MSI UpgradeCode | `84869A72-13FA-42F3-943D-CA7A366240A5` |
+| MSI component GUIDs | `0032FC28-D1A2-4342-9793-7491839CAF53`, `66582BF3-9031-4683-9D67-060FE29E5453` |
+| Thumbnail handler CLSID | `{AC2FB68E-251A-43C6-A757-C4E37C49843A}` |
+| Registry key | `Software\DRAWCraft` |
+| Reserved for the `DRAWCraft.Document` and `DRAWCraft.Template` ProgIDs and their components | `0EA3B685-DC23-44A8-9B11-44AAFB24C753`, `A41122CB-FD98-48FF-93F3-FA59DCE910F4`, `7AE9F8C3-CE2E-4349-90EA-2636897E2B8A` |
+
+The reserved GUIDs are not used yet; take them, in that order, when DRAWCraft registers its file types, and
+never make new ones for that. [`packaging/dev-family.json`](packaging/dev-family.json) lists these values with
+those of the other DEV apps and of VectorCraft, which DRAWCraft must never use; its tests (`cargo test -p xtask
+packaging`) check the installers against it, and `cargo xtask family` compares it with the sibling repositories'
+copies.
+
+### Known overlaps with VectorCraft
+
+These are shared with VectorCraft, or left open, because the fix is not DRAWCraft's to make alone:
+
+- **`.drawcraft` thumbnails on Windows.** Windows keeps one thumbnail handler per extension, and VectorCraft
+  v0.27.0 registers one for `.drawcraft` too: whichever app was installed last shows those thumbnails.
+- **The updater's folder on macOS.** The pinned craft-update keeps its records and downloads in a folder named
+  after the app (`~/Library/Application Support/DRAWCraft`). On a case-insensitive volume that is VectorCraft's
+  legacy `DrawCraft` settings folder, which VectorCraft v0.27.0 still reads `ui.json` from. DRAWCraft's updater
+  writes no `ui.json` there, so nothing is read by the wrong app today. It needs a folder-name override in
+  craft-update's `App`, so the updater can use `dev.draftcraft.drawcraft` as the settings do.
+- **In-place updates of an installed (MSI) copy.** The pinned craft-update recognises an app's uninstall entry
+  only under upstream's publisher, and DRAWCraft's package names Design Engineering Ventures. Until the
+  craft-libs pin compares the publisher with the app's developer, an MSI copy is offered the release page
+  (Download) instead of Update and Restart (`msi_update_needs_download` in `crates/ui-egui/src/lib.rs`, which
+  turns itself off once craft-update finds the entry).
 
 ## Remotes and history
 
@@ -72,6 +110,7 @@ These are the owner's decisions of 2026-12-29.
 ```sh
 git remote add upstream https://github.com/storytold/vectorcraft
 git remote set-url --push upstream no-push    # never push to upstream
+git config remote.upstream.tagOpt --no-tags   # upstream's v* tags would clash with DRAWCraft's
 ```
 
 `DraftCraft-DEV/DRAWCraft` is WithShalom Studios' DRAWCraft repository (created 28 October 2026,

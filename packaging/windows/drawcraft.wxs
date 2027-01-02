@@ -1,22 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="VectorCraft" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="601C6437-08AE-4645-ADCC-27F036C2EA2F" Scope="perUserOrMachine" Compressed="yes" Language="1033">
-    <SummaryInformation Description="VectorCraft vector illustration app" Manufacturer="Learning Machines LLC" />
+  <Package Name="DRAWCraft" Manufacturer="Design Engineering Ventures" Version="$(var.Version)" UpgradeCode="84869A72-13FA-42F3-943D-CA7A366240A5" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="DRAWCraft vector illustration editor" Manufacturer="Design Engineering Ventures" />
     <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
     <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
          (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
-    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of VectorCraft is already installed." />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of DRAWCraft is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Icon Id="VectorcraftIcon.ico" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="VectorcraftIcon.ico" />
-    <Property Id="ARPURLINFOABOUT" Value="https://getartcraft.com/apps/vectorcraft" />
-    <Property Id="ARPURLUPDATEINFO" Value="https://getartcraft.com/apps/vectorcraft" />
-    <Property Id="ARPHELPLINK" Value="https://discord.gg/artcraft" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/DraftCraft-DEV/DRAWCraft" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/DraftCraft-DEV/DRAWCraft" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/DraftCraft-DEV/DRAWCraft/issues" />
 
+    <!-- The D.E.V. suite folder: every DEV app installs under DEV\<App> (Program Files, or
+         %LOCALAPPDATA%\Programs for Only for me; install-policy.wxi gives both defaults). -->
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="CraftSuiteFolder" Name="ArtCraft">
-        <Directory Id="INSTALLFOLDER" Name="VectorCraft">
+      <Directory Id="CraftSuiteFolder" Name="DEV">
+        <Directory Id="INSTALLFOLDER" Name="DRAWCraft">
           <Directory Id="VectorcraftFontsFolder" Name="fonts" />
         </Directory>
       </Directory>
@@ -26,7 +28,7 @@
 
     <!-- An upgrade installs where the user put the previous version (written by VectorcraftApp). -->
 
-    <Feature Id="Main" Title="VectorCraft" Level="1">
+    <Feature Id="Main" Title="DRAWCraft" Level="1">
       <ComponentGroupRef Id="VectorcraftFiles" />
       <ComponentGroupRef Id="PdfDocumentation" />
       <ComponentGroupRef Id="FontFiles" />
@@ -72,12 +74,12 @@
     <WixVariable Id="WixUIDialogBmp" Value="$(var.DialogBmp)" />
 
     <!-- The full version (Version is numeric, so it drops a pre-release tag), shown on the wizard's
-         pages through vectorcraft.en-us.wxl. -->
+         pages through drawcraft.en-us.wxl. -->
     <Property Id="VectorcraftVersion" Value="$(var.DisplayVersion)" />
 
     <!-- Finish page: say where to find the app, and offer to start it (ticked by default). -->
-    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="VectorCraft $(var.DisplayVersion) is installed. You can start it any time from the Start menu." />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch VectorCraft" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="DRAWCraft $(var.DisplayVersion) is installed. You can start it any time from the Start menu." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch DRAWCraft" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     <Property Id="WixShellExecTarget" Value="[#VectorcraftExe]" />
     <!-- Runs in the wizard's own (unelevated) process, so the app starts as the user, not as admin. -->
@@ -93,40 +95,43 @@
       <Files Include="$(var.FontsDir)\**" />
     </ComponentGroup>
     <ComponentGroup Id="VectorcraftFiles" Directory="INSTALLFOLDER">
-      <Component Id="VectorcraftApp" Guid="0E8C6C5E-DE4A-4E1D-9DB0-44E8E38C2103">
-        <File Id="VectorcraftExe" Source="$(var.BinDir)\vectorcraft.exe" KeyPath="yes">
-          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="VectorCraft" Description="VectorCraft vector illustration app" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="VectorcraftIcon.ico" IconIndex="0" />
+      <Component Id="VectorcraftApp" Guid="0032FC28-D1A2-4342-9793-7491839CAF53">
+        <File Id="VectorcraftExe" Source="$(var.BinDir)\drawcraft.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="DRAWCraft" Description="DRAWCraft vector illustration editor" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="VectorcraftIcon.ico" IconIndex="0" />
         </File>
 
-        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\vectorcraft.exe" Value="[#VectorcraftExe]" Type="string" />
-        <RegistryValue Root="HKMU" Key="Software\VectorCraft" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\drawcraft.exe" Value="[#VectorcraftExe]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\DRAWCraft" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
       </Component>
 
       <Component Id="VectorcraftCli">
-        <File Id="VectorcraftCliExe" Source="$(var.BinDir)\vectorcraft-cli.exe" KeyPath="yes" />
+        <File Id="VectorcraftCliExe" Source="$(var.BinDir)\drawcraft-cli.exe" KeyPath="yes" />
       </Component>
 
-      <!-- The Explorer thumbnail handler for documents and templates, registered with the values
-           its DllRegisterServer writes (apps/vectorcraft-thumbnail-handler, registry_values), under
-           Software\Classes of the installation's scope. It runs vectorcraft-cli.exe from its own
-           folder. Uninstalling removes the values. -->
+      <!-- The Explorer thumbnail handler for DRAWCraft documents, registered with the values its
+           DllRegisterServer writes (apps/vectorcraft-thumbnail-handler, registry_values), under
+           Software\Classes of the installation's scope. It runs drawcraft-cli.exe from its own
+           folder. Uninstalling removes the values.
+           Only .drawcraft: an extension's ShellEx key holds one handler and uninstalling deletes it,
+           so registering .vectorcraft or .vctemplate would take VectorCraft's thumbnails over and
+           then remove them. VectorCraft also registers .drawcraft (its old extension), so the last
+           of the two apps installed shows those thumbnails; uninstalling it leaves none until the
+           other is repaired. -->
       <Component Id="VectorcraftThumbnailHandler">
-        <File Id="ThumbnailHandlerDll" Source="$(var.BinDir)\vectorcraft_thumbnail_handler.dll" KeyPath="yes" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\CLSID\{1971F5DA-D761-4655-AB25-6B3825BD1748}" Value="VectorCraft document thumbnail handler" Type="string" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\CLSID\{1971F5DA-D761-4655-AB25-6B3825BD1748}\InprocServer32" Value="[#ThumbnailHandlerDll]" Type="string" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\CLSID\{1971F5DA-D761-4655-AB25-6B3825BD1748}\InprocServer32" Name="ThreadingModel" Value="Apartment" Type="string" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\.vectorcraft\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}" Value="{1971F5DA-D761-4655-AB25-6B3825BD1748}" Type="string" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\.drawcraft\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}" Value="{1971F5DA-D761-4655-AB25-6B3825BD1748}" Type="string" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\.vctemplate\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}" Value="{1971F5DA-D761-4655-AB25-6B3825BD1748}" Type="string" />
+        <File Id="ThumbnailHandlerDll" Source="$(var.BinDir)\drawcraft_thumbnail_handler.dll" KeyPath="yes" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\CLSID\{AC2FB68E-251A-43C6-A757-C4E37C49843A}" Value="DRAWCraft document thumbnail handler" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\CLSID\{AC2FB68E-251A-43C6-A757-C4E37C49843A}\InprocServer32" Value="[#ThumbnailHandlerDll]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\CLSID\{AC2FB68E-251A-43C6-A757-C4E37C49843A}\InprocServer32" Name="ThreadingModel" Value="Apartment" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.drawcraft\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}" Value="{AC2FB68E-251A-43C6-A757-C4E37C49843A}" Type="string" />
       </Component>
     </ComponentGroup>
 
     <!-- Installed only with INSTALLDESKTOPSHORTCUT set (the Shortcuts page's box); removed with the
          app. A per-machine install puts it on the common desktop. `wix msi validate` reports ICE38,
          ICE43 and ICE57 for it: they take a desktop shortcut for per-user data, which it isn't here. -->
-    <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="498F2D4C-E655-47F6-B406-2D4C449B8D26" Condition="INSTALLDESKTOPSHORTCUT">
-      <Shortcut Id="DesktopShortcut" Name="VectorCraft" Description="VectorCraft vector illustration app" Target="[#VectorcraftExe]" WorkingDirectory="INSTALLFOLDER" Icon="VectorcraftIcon.ico" IconIndex="0" />
-      <RegistryValue Root="HKMU" Key="Software\VectorCraft" Name="DesktopShortcut" Value="1" Type="integer" KeyPath="yes" />
+    <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="66582BF3-9031-4683-9D67-060FE29E5453" Condition="INSTALLDESKTOPSHORTCUT">
+      <Shortcut Id="DesktopShortcut" Name="DRAWCraft" Description="DRAWCraft vector illustration editor" Target="[#VectorcraftExe]" WorkingDirectory="INSTALLFOLDER" Icon="VectorcraftIcon.ico" IconIndex="0" />
+      <RegistryValue Root="HKMU" Key="Software\DRAWCraft" Name="DesktopShortcut" Value="1" Type="integer" KeyPath="yes" />
     </Component>
   </Fragment>
 </Wix>

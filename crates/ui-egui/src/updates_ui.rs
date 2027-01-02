@@ -38,6 +38,12 @@ pub(crate) struct Runtime {
     startup_done: bool,
     /// Whether a modal update dialog was open in the last pass.
     was_modal: bool,
+    /// The release the last check found for a copy that must download it
+    /// ([`crate::msi_update_needs_download`]); the result dialog offers its page.
+    held: crate::HeldRelease,
+    /// The tag of the held release the result dialog last opened for by itself, so it opens once
+    /// for each release the check at start finds.
+    held_shown: Option<String>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -53,13 +59,15 @@ impl Runtime {
             counted_frame: None,
             startup_done: false,
             was_modal: false,
+            held: crate::HeldRelease::default(),
+            held_shown: None,
         }
     }
 
     /// The updater, built on the first call in a build that allows one; `None` in a nightly.
     fn updater(&mut self) -> Option<&mut Updater> {
         if self.updater.is_none() && self.allowed {
-            self.updater = Some(Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")));
+            self.updater = Some(crate::new_updater(env!("CARGO_PKG_VERSION"), self.held.clone()));
         }
         self.updater.as_mut()
     }
@@ -103,10 +111,12 @@ impl VectorcraftApp {
     }
 }
 
-/// The result dialog of a check; its status comes from [`pump`].
+/// The result dialog of a check; its status comes from [`pump`]. A copy that must download its
+/// updates ([`crate::msi_update_needs_download`]) is offered Download, never Update and Restart.
 #[cfg(not(target_arch = "wasm32"))]
 fn check_dialog() -> UpdateCheckDialog {
-    UpdateCheckDialog::new(env!("CARGO_PKG_VERSION"))
+    let dialog = UpdateCheckDialog::new(env!("CARGO_PKG_VERSION"));
+    if crate::msi_update_needs_download() { dialog.with_self_updating(false) } else { dialog }
 }
 
 pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
@@ -239,6 +249,13 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let Some(dialogs) = app.dialogs() else { return };
+        // A release this copy must download (`crate::msi_update_needs_download`): the result
+        // dialog shows it as available, with Download, once by itself and after each check.
+        let held = app.updates_rt.held.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+        let held_new = held.as_ref().is_some_and(|release| app.updates_rt.held_shown.as_ref() != Some(&release.tag));
+        if held_new {
+            app.updates_rt.held_shown = held.as_ref().map(|release| release.tag.clone());
+        }
         let Some(updater) = app.updates_rt.updater.as_mut() else { return };
         let status = updater.status().clone();
         let prompt_open = updater.prompt_open();
@@ -247,9 +264,13 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
             if answered.is_none() {
                 if let Some(dialog) = h.get_mut::<UpdateCheckDialog>() {
                     dialog.set_status(status.clone());
-                } else if !prompt_open && status != Status::Idle {
+                    if held.is_some() {
+                        dialog.set_available(held.clone());
+                    }
+                } else if !prompt_open && (status != Status::Idle || held_new) {
                     let mut dialog = check_dialog();
                     dialog.set_status(status.clone());
+                    dialog.set_available(held.clone());
                     h.open(dialog);
                 }
             }
@@ -257,15 +278,24 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
             // notice that leaves the app usable behind it.
             (answered, prompt_open || (h.is_open::<UpdateCheckDialog>() && !matches!(status, Status::Updated(_))))
         });
+        let mut download = None;
         if let Some(result) = answered {
             match result.ok() {
                 Some(CheckChoice::CheckAgain | CheckChoice::CheckNow) => updater.check_now(),
                 Some(CheckChoice::RestartToUpdate) => updater.restart_to_update(),
                 // Closing the dialog dismisses the outcome it showed.
                 Some(CheckChoice::Close) | None => updater.dismiss_status(),
-                // The app never offers a release itself, so Update and Download do not arrive.
+                // Only a held release is shown with Download: its page opens.
+                Some(CheckChoice::Download) => {
+                    download = held.as_ref().map(|release| craft::update::updater::download_action(&crate::UPDATE_APP, release));
+                    updater.dismiss_status();
+                }
+                // Update and Restart is never offered for a held release, and the app offers no other.
                 Some(_) => {}
             }
+        }
+        if let Some(Action::OpenUrl(url)) = download {
+            app.open_url(&url);
         }
         // A check at startup can open the prompt while a floating document's window covers it.
         if modal && !app.updates_rt.was_modal {
@@ -306,7 +336,7 @@ mod tests {
     /// The folder that holds `name`'s update records.
     #[cfg(not(target_arch = "wasm32"))]
     fn update_root(name: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("vectorcraft-updates-{}-{name}", std::process::id()))
+        std::env::temp_dir().join(format!("drawcraft-updates-{}-{name}", std::process::id()))
     }
 
     /// An updater that reads its records and the launcher's pins only under [`update_root`].
@@ -332,26 +362,52 @@ mod tests {
         craft::update::Release {
             tag: "v99.0.0".into(),
             version: craft::update::parse_version("99.0.0"),
-            name: "VectorCraft 99.0.0".into(),
-            html_url: "https://github.com/storytold/vectorcraft/releases/tag/v99.0.0".into(),
+            name: "DRAWCraft 99.0.0".into(),
+            html_url: "https://github.com/DraftCraft-DEV/DRAWCraft/releases/tag/v99.0.0".into(),
             ..Default::default()
         }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
-    fn mac_updates_select_the_native_vectorcraft_installer() {
+    fn mac_updates_select_the_native_drawcraft_installer() {
         use craft::update::{Arch, Asset, Os, PackageKind, Platform, pick_asset};
 
         let mut release = release_99();
-        let universal = "vectorcraft-99.0.0-macos-universal.dmg";
-        let intel = "vectorcraft-99.0.0-macos-x86_64.dmg";
-        let silicon = "vectorcraft-99.0.0-macos-aarch64.dmg";
+        let universal = "drawcraft-99.0.0-macos-universal.dmg";
+        let intel = "drawcraft-99.0.0-macos-x86_64.dmg";
+        let silicon = "drawcraft-99.0.0-macos-aarch64.dmg";
         release.assets = [universal, intel, silicon].map(|name| Asset { name: name.into(), ..Default::default() }).into();
         let stems: Vec<_> = crate::UPDATE_APP.stems().collect();
         for (arch, expected) in [(Arch::X64, intel), (Arch::Arm64, silicon)] {
             let selected = pick_asset(&release, &stems, Platform { os: Os::MacOs, arch }, &[PackageKind::Dmg]);
             assert_eq!(selected.map(|(asset, _)| asset.name.as_str()), Some(expected));
+        }
+    }
+
+    /// VectorCraft's release assets are never taken for DRAWCraft's, on any platform: the two apps
+    /// install side by side, and an update must not replace one with the other.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn vectorcraft_release_assets_are_never_taken_for_drawcraft() {
+        use craft::update::{Arch, Asset, Os, PackageKind, Platform, pick_asset};
+
+        let stems: Vec<_> = crate::UPDATE_APP.stems().collect();
+        assert_eq!(stems, ["drawcraft"], "DRAWCraft has no former ids");
+        let platforms = [
+            (Os::MacOs, PackageKind::Dmg, "macos-universal.dmg"),
+            (Os::Windows, PackageKind::Msi, "windows-x64.msi"),
+            (Os::Linux, PackageKind::AppImage, "linux-x86_64.AppImage"),
+        ];
+        for (stem, taken) in [("vectorcraft", false), ("drawcraft", true)] {
+            let mut release = release_99();
+            let names = platforms.map(|(_, _, tail)| format!("{stem}-99.0.0-{tail}"));
+            release.assets = names.iter().map(|name| Asset { name: name.clone(), ..Default::default() }).collect();
+            for ((os, kind, _), name) in platforms.into_iter().zip(&names) {
+                let selected = pick_asset(&release, &stems, Platform { os, arch: Arch::X64 }, &[kind]);
+                let expected = taken.then_some(name.as_str());
+                assert_eq!(selected.map(|(asset, _)| asset.name.as_str()), expected, "{name}");
+            }
         }
     }
 

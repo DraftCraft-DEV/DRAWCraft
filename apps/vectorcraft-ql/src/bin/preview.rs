@@ -1,4 +1,4 @@
-//! The preview extension's executable (`VectorCraftPreview.appex`): the Space-bar preview of native
+//! The preview extension's executable (`DRAWCraftPreview.appex`): the Space-bar preview of native
 //! files. A stub on systems other than macOS.
 #![forbid(unsafe_code)]
 
@@ -9,6 +9,6 @@ fn main() -> std::process::ExitCode {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        vectorcraft_ql::not_macos("vectorcraft-ql-preview")
+        vectorcraft_ql::not_macos("drawcraft-ql-preview")
     }
 }

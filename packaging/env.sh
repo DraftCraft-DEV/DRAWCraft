@@ -2,16 +2,39 @@
 # Shared setup for the packaging scripts. Source it: `. "$(dirname "$0")/../env.sh"`.
 #
 # Exports:
-#   ROOT                    workspace root
-#   VERSION                 [workspace.package] version from Cargo.toml (override: VECTORCRAFT_VERSION)
-#   DIST                    output directory for release artifacts (default: $ROOT/dist/release)
-#   VECTORCRAFT_BUILD_SHA    git commit baked into the binaries (see crates/engine/src/build_info.rs)
-#   VECTORCRAFT_PACKAGED     omit the build's own font folder from runtime lookup
-#   VECTORCRAFT_BUILD_DATE   UTC build date, YYYY-MM-DD
-#   CARGO_TARGET_DIR        cargo's target dir (default: $ROOT/target)
-# VECTORCRAFT_PACKAGED=1, or a nonempty VECTORCRAFT_BUILD_SHA when VECTORCRAFT_PACKAGED is unset,
-# makes a packaged build, which omits the build's own font folder from runtime lookup. Any other
-# VECTORCRAFT_PACKAGED value, 0 included, keeps that folder in the lookup.
+#   ROOT                   workspace root
+#   VERSION                [workspace.package] version from Cargo.toml (override: DRAWCRAFT_VERSION)
+#   DIST                   output directory for release artifacts (default: $ROOT/dist/release)
+#   DRAWCRAFT_BUILD_SHA    git commit baked into the binaries (see crates/engine/src/build_info.rs)
+#   DRAWCRAFT_PACKAGED     omit the build's own font folder from runtime lookup
+#   DRAWCRAFT_BUILD_DATE   UTC build date, YYYY-MM-DD
+#   CARGO_TARGET_DIR       cargo's target dir (default: $ROOT/target)
+# DRAWCRAFT_PACKAGED=1, or a nonempty DRAWCRAFT_BUILD_SHA when DRAWCRAFT_PACKAGED is unset, makes
+# a packaged build, which omits the build's own font folder from runtime lookup. Any other
+# DRAWCRAFT_PACKAGED value, 0 included, keeps that folder in the lookup.
+#
+# Build variables: DRAWCraft's build scripts read DRAWCRAFT_<X> first and VectorCraft's
+# VECTORCRAFT_<X> as a fallback (apps/vectorcraft/build.rs, crates/text/build/font_folder.rs).
+# These scripts accept either name: a set DRAWCRAFT_<X> wins, else a set VECTORCRAFT_<X> is copied
+# to it. `export_build_var` sets both names, so after this file they always agree. Set a build
+# variable with it, never with a plain `export`, or the build may read the other, stale name.
+BUILD_VARS=(VERSION BUILD_SHA BUILD_DATE PACKAGED BUILD_CHANNEL OVERRIDE_VERSION EMBED_FONTS REQUIRE_WINRES MAINTAINER)
+
+# export_build_var X VALUE: export DRAWCRAFT_X and VECTORCRAFT_X, both as VALUE.
+export_build_var() {
+  export "DRAWCRAFT_$1=$2" "VECTORCRAFT_$1=$2"
+}
+
+for _build_var in "${BUILD_VARS[@]}"; do
+  _new="DRAWCRAFT_$_build_var"
+  _old="VECTORCRAFT_$_build_var"
+  if [[ -n "${!_new+set}" ]]; then
+    export_build_var "$_build_var" "${!_new}"
+  elif [[ -n "${!_old+set}" ]]; then
+    export_build_var "$_build_var" "${!_old}"
+  fi
+done
+unset _build_var _new _old
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export ROOT
@@ -25,7 +48,7 @@ workspace_version() {
   ' "$ROOT/Cargo.toml"
 }
 
-VERSION="${VECTORCRAFT_VERSION:-$(workspace_version)}"
+VERSION="${DRAWCRAFT_VERSION:-$(workspace_version)}"
 if [[ -z "$VERSION" ]]; then
   echo "error: could not read [workspace.package] version from $ROOT/Cargo.toml" >&2
   exit 1
@@ -36,12 +59,11 @@ DIST="${DIST:-$ROOT/dist/release}"
 mkdir -p "$DIST"
 export DIST
 
-if [[ -z "${VECTORCRAFT_BUILD_SHA:-}" ]]; then
-  VECTORCRAFT_BUILD_SHA="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+if [[ -z "${DRAWCRAFT_BUILD_SHA:-}" ]]; then
+  export_build_var BUILD_SHA "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
 fi
-export VECTORCRAFT_BUILD_SHA
-export VECTORCRAFT_PACKAGED=1
-export VECTORCRAFT_BUILD_DATE="${VECTORCRAFT_BUILD_DATE:-$(date -u +%Y-%m-%d)}"
+export_build_var PACKAGED 1
+export_build_var BUILD_DATE "${DRAWCRAFT_BUILD_DATE:-$(date -u +%Y-%m-%d)}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 
 # Emit a GitHub Actions warning (plain stderr outside Actions).

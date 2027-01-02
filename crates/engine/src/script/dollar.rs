@@ -10,7 +10,8 @@
 //! never changes the process's environment.
 //!
 //! These are VectorCraft's own values and rules: `$.appEncoding` is always UTF-8; `$.build` and
-//! `$.version` give VectorCraft's version, `$.engineName` is the name `#targetengine` gave, or
+//! `$.version` give the VectorCraft release DRAWCraft is built on (`$.about()` adds DRAWCraft's
+//! own version), `$.engineName` is the name `#targetengine` gave, or
 //! `VectorCraft` without one, and `$.buildDate` is `null`; `$.flags` takes only 512, which turns
 //! localization on; `$.level` and `$.memCache` are 0 and `$.screens` is empty; `$.os` names the system without its version; `$.strict` is whether the
 //! realm reads scripts as strict mode code; `$.bp` and `$.colorPicker` throw, since scripts have no
@@ -174,7 +175,9 @@ fn text(s: impl Into<String>) -> Data {
 /// The members `$` has besides `write`, `writeln`, `evalFile`, `fileName` and `includePath`. They
 /// act for the run that `link` holds when they are called.
 pub(super) fn members(link: &Link, info: RunInfo, localization: &Rc<Localization>) -> Vec<(String, HostItem)> {
-    let version = env!("CARGO_PKG_VERSION");
+    // Scripts read `$.version` as the VectorCraft release they run on: upstream's base release,
+    // never DRAWCraft's own numbering, which `$.about()` adds.
+    let version = vectorcraft_doc::UPSTREAM_VERSION;
     let getter = |f: Rc<dyn Fn() -> Data>| HostItem::Getter(function(move |_| Ok(f())));
     let property = |get: Rc<dyn Fn() -> Data>, set: Rc<dyn Fn(Data) -> Result<(), HostError>>| HostItem::Property {
         get: function(move |_| Ok(get())),
@@ -295,7 +298,7 @@ pub(super) fn members(link: &Link, info: RunInfo, localization: &Rc<Localization
             Ok(Data::Undefined)
         })
     };
-    let about = text(format!("VectorCraft script engine {version}"));
+    let about = text(format!("VectorCraft script engine {version} ({} {})", vectorcraft_doc::PRODUCT, env!("CARGO_PKG_VERSION")));
 
     vec![
         ("about".into(), HostItem::Function(function(move |_| Ok(about.clone())))),

@@ -10,10 +10,12 @@ mod bundle;
 mod cache_units;
 mod cursors;
 mod doc_tests;
+mod family;
 mod font_folder;
 mod grant_sites;
 mod ico;
 mod layers;
+mod packaging;
 mod pdf_deps;
 mod pngsuite;
 mod rustc_lock;
@@ -37,6 +39,9 @@ commands:
   assets          check that every icon/image/font/asset is attributed in ASSETS.md
   brands          check that user-visible text (labels, params docs, MCP, docs, packaging) names no other vendor's products
   cursors         warn about Cursor values with no entry in crates/tools/src/cursors.toml (never fails)
+  family [--against FILE...]
+                  check that packaging/dev-family.json equals the copy in every sibling DEV repository
+                  (their default branches, read with `gh api`), or the given files
   grant-sites     check that only the listed shipped code makes a plug-in grant token or records a grant
   test-lint [--base <rev>] [--all]
                   weak tests in the lines changed since the base: fail on self-compares, reasonless
@@ -74,15 +79,15 @@ commands:
                   show where test corpora live; --download fetches PngSuite into corpus/pngsuite,
                   --affinity the pinned public Affinity documents into corpus/affinity, --scripts
                   the pinned public scripts of xtask/script-corpus.txt into corpus/scripts
-  bundle          build dist/VectorCraft.app (macOS) with assets/app-icon/vectorcraft.icns
+  bundle          build dist/DRAWCraft.app (macOS) with assets/app-icon/vectorcraft.icns
   font-folder [--packaged] <dest> [<program>...]
                   write the font folder desktop packages install beside the program into <dest>:
                   the assets/fonts faces other than Source Sans 3 Regular, and the faces of the
                   CRAFT_FONTS_DIR checkout with their licenses. It fails before moving any
                   file into <dest> when a <program> was built for a different font folder.
                   --packaged requires at least one <program>. Each must be built with
-                  VECTORCRAFT_PACKAGED=1 or with VECTORCRAFT_PACKAGED unset and a nonempty
-                  VECTORCRAFT_BUILD_SHA
+                  DRAWCRAFT_PACKAGED=1 or with DRAWCRAFT_PACKAGED unset and a nonempty
+                  DRAWCRAFT_BUILD_SHA (VectorCraft's VECTORCRAFT_ names when DRAWCraft's are unset)
   ico <out.ico> <png>...
                   pack PNGs into a Windows .ico (used by packaging/icons.sh)
   scripts --pass-rate [--report <path>]
@@ -110,6 +115,7 @@ fn main() -> ExitCode {
         Some("assets") => assets::run(&root()),
         Some("brands") => brands::run(&root()),
         Some("cursors") => cursors::run(&root()),
+        Some("family") => family::run(&root(), &rest),
         Some("grant-sites") => grant_sites::run(&root()),
         Some("test-lint") => test_lint::run(&root(), &rest),
         Some("i18n-report") => cmd_i18n_report(),
@@ -660,7 +666,7 @@ fn archive_build(crates: &[shards::Member], lock: &Path) -> Result<(Command, Str
 
 /// The `cargo` command of the archive build, its archives and its doctests. The archives run on
 /// other machines than the one that built them, where the build's font folder is missing, so their
-/// tests compile every font in (`VECTORCRAFT_EMBED_FONTS`).
+/// tests compile every font in (`DRAWCRAFT_EMBED_FONTS`).
 fn archive_cargo() -> Command {
     let mut c = cargo();
     c.env(font_folder::EMBED_VAR, "1");
@@ -708,7 +714,7 @@ fn archive_doctests(crates: &[shards::Member], without_library: &[String]) -> Op
 
 /// The `ci` steps that `ci after-archive` runs in the gate's `build` job, whose cache entry keeps
 /// the workspace crates they build without the bundled fonts or without
-/// `VECTORCRAFT_EMBED_FONTS`; `ci checks` leaves them out.
+/// `DRAWCRAFT_EMBED_FONTS`; `ci checks` leaves them out.
 const BUILD_JOB_STEPS: [&str; 2] = ["no-bundled-fonts-tests", "font-folder-tests"];
 
 /// `cargo xtask ci after-archive`: the shared gate's `after-archive-command`. It runs `ci
@@ -860,7 +866,8 @@ fn run_steps(steps: &[Step]) -> Result<(), String> {
     Ok(())
 }
 
-/// The `font-folder-tests` commands run without `VECTORCRAFT_EMBED_FONTS`. The text library tests
+/// The `font-folder-tests` commands run without `DRAWCRAFT_EMBED_FONTS`, or VectorCraft's name of it,
+/// which the build reads when DRAWCraft's is unset. The text library tests
 /// read the build's font folder, the CLI test checks the missing-folder warning in JSON and on
 /// stderr, and the PDF test writes type in the folder's craft-fonts faces. The archives' tests
 /// compile the fonts in ([`archive_cargo`]).
@@ -872,7 +879,7 @@ fn font_folder_tests_commands() -> [(Command, String); 3] {
     ];
     tests.map(|args| {
         let mut c = cargo();
-        c.args(args).env_remove(font_folder::EMBED_VAR);
+        c.args(args).env_remove(font_folder::EMBED_VAR).env_remove(font_folder::upstream_name(font_folder::EMBED_VAR));
         (c, format!("cargo {}", args.join(" ")))
     })
 }
@@ -1337,8 +1344,12 @@ mod tests {
             pdf_args,
             ["test", "-p", "vectorcraft-pdf", "--lib", "tests::realtext::japanese_and_arabic_type_is_written_in_the_craft_fonts_faces"]
         );
+        let upstream = font_folder::upstream_name(font_folder::EMBED_VAR);
+        assert_eq!(upstream, "VECTORCRAFT_EMBED_FONTS");
         for command in [&text, &cli, &pdf] {
-            assert!(command.get_envs().any(|(key, value)| key == font_folder::EMBED_VAR && value.is_none()));
+            for name in [font_folder::EMBED_VAR, upstream.as_str()] {
+                assert!(command.get_envs().any(|(key, value)| key == name && value.is_none()), "{name}");
+            }
         }
     }
 }

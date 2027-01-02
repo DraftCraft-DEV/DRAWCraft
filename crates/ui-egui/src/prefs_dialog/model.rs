@@ -870,7 +870,7 @@ impl PreferencesDraft for Live<'_> {
             edited.iter().filter(|(k, _)| !k.starts_with("__") && *k != AGENTS_KEY).map(|(k, v)| (k.clone(), v.clone())).collect();
         let touch_ws = values.get("touchWorkspace").and_then(Value::as_bool);
         let document_units = self.w.reset_units.as_deref().is_none_or(|u| values.get("unitsGeneral").and_then(Value::as_str) != Some(u));
-        // The agent settings are saved where `vectorcraft-cli mcp` reads them, not with the preferences: only the
+        // The agent settings are saved where `drawcraft-cli mcp` reads them, not with the preferences: only the
         // fields changed in the window, so one `prefs.agents` changed while it is open keeps its new value. First,
         // so a refused agent setting leaves the preferences unapplied too.
         if let Some(agents) = edited.get(AGENTS_KEY).and_then(Value::as_object) {

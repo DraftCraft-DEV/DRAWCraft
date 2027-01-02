@@ -37,8 +37,8 @@ WithShalom Studios; it is not covered by the code licence, and a fork replaces i
 | `vectorcraft-macos-512.png` | tile with Apple margin, 512 px | runtime Dock icon (`apps/vectorcraft/src/main.rs`) |
 | `vectorcraft.icns` | macOS icon set, 16 to 1024 px | `cargo xtask bundle` (`CFBundleIconFile`) |
 | `vectorcraft.ico` | Windows icon, 16 to 256 px | `apps/vectorcraft/build.rs` (embedded in the `.exe`) |
-| `hicolor/<size>/apps/ai.storyteller.vectorcraft.png` | Linux theme icons, 16 to 512 px; the 256 one is also the runtime icon on Windows and Linux, the 128 one the brand mark in the app bar and About box (`crates/ui-egui/src/brand.rs`) | `packaging/linux/ai.storyteller.vectorcraft.desktop` |
-| `hicolor/scalable/apps/ai.storyteller.vectorcraft.svg` | Linux scalable icon | as above |
+| `hicolor/<size>/apps/dev.draftcraft.drawcraft.png` | Linux theme icons, 16 to 512 px; the 256 one is also the runtime icon on Windows and Linux, the 128 one the brand mark in the app bar and About box (`crates/ui-egui/src/brand.rs`) | `packaging/linux/dev.draftcraft.drawcraft.desktop` |
+| `hicolor/scalable/apps/dev.draftcraft.drawcraft.svg` | Linux scalable icon | as above |
 | `vectorcraft-nightly.png`, `vectorcraft-nightly-1024.png`, `vectorcraft-nightly.ico`, `vectorcraft-nightly.icns` | upstream VectorCraft's Nightly art (its dragon on a deeper field), kept unchanged | upstream's Nightly builds only; DRAWCraft builds no nightlies |
 
 ## How it reaches each OS
@@ -47,9 +47,9 @@ WithShalom Studios; it is not covered by the code licence, and a fork replaces i
   `.app` from `cargo xtask bundle` carries `vectorcraft.icns`.
 - **Windows:** `build.rs` embeds `vectorcraft.ico` and VERSIONINFO with `winresource` (taskbar, Start
   menu, Explorer, Alt-Tab); the runtime icon covers the title bar.
-- **Linux:** install `packaging/linux/ai.storyteller.vectorcraft.desktop` to `share/applications/` and
+- **Linux:** install `packaging/linux/dev.draftcraft.drawcraft.desktop` to `share/applications/` and
   `hicolor/` to `share/icons/`. The app sets its Wayland app ID / X11 class to
-  `ai.storyteller.vectorcraft` (DRAWCraft's own identifiers are still to come).
+  `dev.draftcraft.drawcraft`, the desktop entry's name.
 - **Web:** the page's favicon and home-screen icon (`apps/vectorcraft-web/index.html`).
 
 ## Regenerate

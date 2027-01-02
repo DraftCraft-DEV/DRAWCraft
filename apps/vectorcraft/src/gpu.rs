@@ -70,7 +70,7 @@ use eframe::wgpu::{self, Backend, Backends, DeviceType, PowerPreference};
 /// The adapters a restart leaves out, those the window failed on, as comma-separated [`key`]s
 /// (`Vulkan:1002:164e`, `Metal:Intel Iris Pro Graphics`). Set by the app itself when it starts
 /// again.
-pub const SKIP_ENV: &str = "VECTORCRAFT_GPU_SKIP";
+pub const SKIP_ENV: &str = "DRAWCRAFT_GPU_SKIP";
 
 /// The file in the log folder that records each start of the window until its first frame
 /// reaches the screen, and the adapters earlier starts crashed on ([`Startup::track`]).
@@ -85,7 +85,7 @@ const NAME_ENV: &str = "WGPU_ADAPTER_NAME";
 
 /// Where to read how to choose another adapter, for the error that ends the app.
 const HELP: &str =
-    "to choose a graphics adapter, see https://github.com/storytold/vectorcraft/blob/main/docs/development.md#desktop-graphics-processor";
+    "to choose a graphics adapter, see https://github.com/DraftCraft-DEV/DRAWCraft/blob/main/docs/development.md#desktop-graphics-processor";
 
 /// Frames the UI ran before the failure, below which it was still starting up. The failure in
 /// #502 came on the first or second frame; later, the adapter has proved itself, and a lost
@@ -717,7 +717,7 @@ impl Startup {
         let (file, previous) = match StartFile::open(dir) {
             Ok(Some(opened)) => opened,
             Ok(None) => {
-                log::info!("{START_FILE}: another VectorCraft is starting, so this start isn't recorded");
+                log::info!("{START_FILE}: another DRAWCraft is starting, so this start isn't recorded");
                 return LeftOut::default();
             }
             Err(e) => {
@@ -1005,7 +1005,7 @@ pub const FALLBACK: &str = if cfg!(target_os = "macos") { "the OpenGL renderer" 
 
 /// Set by the app when it starts again on the [`FALLBACK`] renderer because no graphics adapter
 /// could show the window (#2654, #11042).
-pub const SOFTWARE_ENV: &str = "VECTORCRAFT_GPU_SOFTWARE";
+pub const SOFTWARE_ENV: &str = "DRAWCRAFT_GPU_SOFTWARE";
 
 /// Whether this start is the one the app made on the [`FALLBACK`] renderer ([`SOFTWARE_ENV`]).
 pub fn software_start() -> bool {
@@ -1136,7 +1136,7 @@ pub fn finish(outcome: Result<eframe::Result, String>, startup: &Startup) -> Res
 /// once). On Unix the new app replaces this process (same process id, so an AppImage keeps
 /// its files mounted), and this returns only on failure; on Windows it starts beside this one,
 /// which then exits. On macOS a restart writes Finder and Dock requests taken during graphics
-/// startup, together with requests still queued, to a file named by `VECTORCRAFT_OPEN_HANDOFF`.
+/// startup, together with requests still queued, to a file named by `DRAWCRAFT_OPEN_HANDOFF`.
 /// The new app queues them with `take_open_handoff`. This start retains the paths if the restart
 /// fails.
 fn restart(skip: &str, software: bool) -> std::io::Result<()> {
@@ -1205,7 +1205,7 @@ pub(crate) fn restart_with(
 /// Names the file in which a start that [`restart`]s hands the new app the files macOS asked it
 /// to open.
 #[cfg(target_os = "macos")]
-pub const OPEN_HANDOFF_ENV: &str = "VECTORCRAFT_OPEN_HANDOFF";
+pub const OPEN_HANDOFF_ENV: &str = "DRAWCRAFT_OPEN_HANDOFF";
 
 /// The paths taken during graphics startup followed by those still queued, without duplicates.
 #[cfg(any(target_os = "macos", test))]

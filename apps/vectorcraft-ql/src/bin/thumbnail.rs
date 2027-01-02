@@ -1,4 +1,4 @@
-//! The thumbnail extension's executable (`VectorCraftThumbnail.appex`): Finder's thumbnails of
+//! The thumbnail extension's executable (`DRAWCraftThumbnail.appex`): Finder's thumbnails of
 //! native files. A stub on systems other than macOS.
 #![forbid(unsafe_code)]
 
@@ -9,6 +9,6 @@ fn main() -> std::process::ExitCode {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        vectorcraft_ql::not_macos("vectorcraft-ql-thumbnail")
+        vectorcraft_ql::not_macos("drawcraft-ql-thumbnail")
     }
 }

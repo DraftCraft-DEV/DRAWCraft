@@ -822,23 +822,26 @@ fn desktop_titlebar_opt_in_keeps_caption_overrides_on_tiling_desktops() {
 
     let backend = Backend::Wayland;
     let desktop = Desktop { kind: DesktopKind::Tiling, ssd: Some(true), gtk_theme: None, icon_theme: None };
-    let (decision, _) = window_frame::startup_titlebar(
-        backend,
-        true,
-        |key| (key == "appTitleBar").then_some(serde_json::Value::Bool(true)),
-        |key| match key {
-            "VECTORCRAFT_CAPTION_STYLE" => Some("breeze".into()),
-            "CRAFT_CAPTION_STYLE" => Some("windows".into()),
-            "CRAFT_CAPTION_LAYOUT" => Some("close:maximize,minimize".into()),
-            _ => None,
-        },
-        |pref| decide(Os::Linux, Runtime::Native, backend, &desktop, WindowKind::Main, pref, None),
-    );
-    let Frame::Integrated(captions) = decision.frame else { panic!("the saved opt-in draws the title bar") };
-    assert_eq!(captions.family, CaptionFamily::Breeze);
-    assert_eq!(captions.layout.left, [Button::Close]);
-    assert_eq!(captions.layout.right, [Button::Maximize, Button::Minimize]);
-    assert_eq!(decision.overridden, None);
+    // DRAWCraft's variable, and VectorCraft's name of it when DRAWCraft's is unset.
+    for app_var in ["DRAWCRAFT_CAPTION_STYLE", "VECTORCRAFT_CAPTION_STYLE"] {
+        let (decision, _) = window_frame::startup_titlebar(
+            backend,
+            true,
+            |key| (key == "appTitleBar").then_some(serde_json::Value::Bool(true)),
+            |key| match key {
+                key if key == app_var => Some("breeze".into()),
+                "CRAFT_CAPTION_STYLE" => Some("windows".into()),
+                "CRAFT_CAPTION_LAYOUT" => Some("close:maximize,minimize".into()),
+                _ => None,
+            },
+            |pref| decide(Os::Linux, Runtime::Native, backend, &desktop, WindowKind::Main, pref, None),
+        );
+        let Frame::Integrated(captions) = decision.frame else { panic!("{app_var}: the saved opt-in draws the title bar") };
+        assert_eq!(captions.family, CaptionFamily::Breeze, "{app_var}");
+        assert_eq!(captions.layout.left, [Button::Close], "{app_var}");
+        assert_eq!(captions.layout.right, [Button::Maximize, Button::Minimize], "{app_var}");
+        assert_eq!(decision.overridden, None, "{app_var}");
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -852,6 +855,7 @@ fn saved_titlebar_layout_survives_focus_and_follows_desktop_without_an_override(
             .args(["--exact", "tests::saved_titlebar_layout_survives_focus_and_follows_desktop_without_an_override", "--nocapture"])
             .env(CHILD, "1")
             .env("XDG_CONFIG_HOME", config.path())
+            .env_remove("DRAWCRAFT_CAPTION_LAYOUT")
             .env_remove("VECTORCRAFT_CAPTION_LAYOUT")
             .env_remove("CRAFT_CAPTION_LAYOUT")
             .output()
@@ -883,8 +887,8 @@ fn saved_titlebar_layout_survives_focus_and_follows_desktop_without_an_override(
     ] {
         std::fs::write(&settings, format!("[Settings]\ngtk-decoration-layout={initial}\n")).unwrap();
         let read_env = |key: &str| match key {
-            "VECTORCRAFT_CAPTION_STYLE" => Some("breeze".into()),
-            "VECTORCRAFT_CAPTION_LAYOUT" => app.map(str::to_owned),
+            "DRAWCRAFT_CAPTION_STYLE" => Some("breeze".into()),
+            "DRAWCRAFT_CAPTION_LAYOUT" => app.map(str::to_owned),
             "CRAFT_CAPTION_LAYOUT" => shared.map(str::to_owned),
             _ => None,
         };
@@ -1154,11 +1158,21 @@ fn the_macos_bundle_opens_every_readable_format() {
     assert!(!plist.contains("<key>NSDocumentClass</key>"), "not an NSDocument app: AppKit would refuse the files");
     let types = plist.matches("<key>CFBundleTypeName</key>").count();
     assert!(types > 1 && plist.matches("<key>LSHandlerRank</key>").count() == types, "every document type has a rank");
-    assert_eq!(plist.matches("<string>Owner</string>").count(), 2, "only VectorCraft documents and templates are owned");
+    // DRAWCraft owns only its own documents. VectorCraft's documents and templates are an
+    // alternate, and VectorCraft's type is imported, not exported: installing DRAWCraft never
+    // changes which app opens VectorCraft's files.
+    let owned: Vec<&str> = plist.split("<dict>").filter(|d| d.contains("<string>Owner</string>")).collect();
+    assert_eq!(owned.len(), 1, "only DRAWCraft documents are owned: {owned:?}");
+    assert!(owned[0].contains("<string>dev.draftcraft.drawcraft.document</string>"), "{}", owned[0]);
+    let (exported, imported) = plist.split_once("<key>UTImportedTypeDeclarations</key>").expect("an imported type");
+    let exported = exported.split_once("<key>UTExportedTypeDeclarations</key>").expect("an exported type").1;
+    assert!(exported.contains("<string>dev.draftcraft.drawcraft.document</string>"), "DRAWCraft exports its own type");
+    assert!(!exported.contains("ai.storyteller.vectorcraft"), "VectorCraft's type is VectorCraft's to export");
+    assert!(imported.contains("<string>ai.storyteller.vectorcraft.document</string>"), "VectorCraft's type is imported");
 }
 
 /// The MIME types a Linux desktop gives each extension in `OPEN_EXTS` but `UNASSOCIATED_EXTS`
-/// (one row per type): shared-mime-info's, or one that `ai.storyteller.vectorcraft.mime.xml`
+/// (one row per type): shared-mime-info's, or one that `dev.draftcraft.drawcraft.mime.xml`
 /// declares.
 const LINUX_TYPES: &[(&str, &str)] = &[
     ("vectorcraft", "application/x-vectorcraft"),
@@ -1243,7 +1257,7 @@ fn the_freebsd_aarch64_desktop_entry_does_not_list_dwg_types() {
     assert!(command.contains(" \"$LINUX/$APP_ID.desktop\" "), "the aarch64 branch doesn't read the Linux desktop entry: {command}");
     assert!(command.contains(">\"$STAGE/share/applications/$APP_ID.desktop\""), "the aarch64 branch doesn't write the staged desktop entry");
     // Applies each `-e 's#<type>;##'` expression to the desktop entry, as sed does.
-    let desktop = include_str!("../../../packaging/linux/ai.storyteller.vectorcraft.desktop");
+    let desktop = include_str!("../../../packaging/linux/dev.draftcraft.drawcraft.desktop");
     let staged =
         command.split("-e 's#").skip(1).filter_map(|e| e.split_once("##'")).fold(desktop.to_owned(), |text, (from, _)| text.replace(from, ""));
     let types = |text: &str| -> Vec<String> {
@@ -1264,8 +1278,8 @@ fn the_freebsd_aarch64_desktop_entry_does_not_list_dwg_types() {
 /// have.
 #[test]
 fn the_linux_desktop_entry_opens_every_readable_format() {
-    let desktop = include_str!("../../../packaging/linux/ai.storyteller.vectorcraft.desktop");
-    let mime = include_str!("../../../packaging/linux/ai.storyteller.vectorcraft.mime.xml");
+    let desktop = include_str!("../../../packaging/linux/dev.draftcraft.drawcraft.desktop");
+    let mime = include_str!("../../../packaging/linux/dev.draftcraft.drawcraft.mime.xml");
     let listed: Vec<&str> =
         desktop.lines().find_map(|l| l.strip_prefix("MimeType=")).unwrap_or_default().split(';').filter(|t| !t.is_empty()).collect();
     // Each type the MIME package declares, with the extensions of its globs and its `<magic>`

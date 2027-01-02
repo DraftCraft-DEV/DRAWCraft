@@ -1,4 +1,4 @@
-//! End-to-end MCP over stdio against the built `vectorcraft-cli mcp --headless` binary.
+//! End-to-end MCP over stdio against the built `drawcraft-cli mcp --headless` binary.
 
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -21,7 +21,7 @@ impl Mcp {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .expect("spawn vectorcraft-cli");
+            .expect("spawn drawcraft-cli");
         let stdin = child.stdin.take();
         let stdout = BufReader::new(child.stdout.take().unwrap());
         Self { child, stdin, stdout, next: 1 }
@@ -78,7 +78,9 @@ impl Mcp {
         let v =
             self.request("initialize", json!({"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "e2e", "version": "0"}}));
         let r = &v["result"];
+        // The protocol name stays upstream's; the title clients show is DRAWCraft's.
         assert_eq!(r["serverInfo"]["name"], "vectorcraft");
+        assert_eq!(r["serverInfo"]["title"], "DRAWCraft");
         assert!(r["protocolVersion"].is_string());
         assert!(r["capabilities"]["tools"].is_object());
         self.notify("notifications/initialized");

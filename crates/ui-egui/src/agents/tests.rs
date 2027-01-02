@@ -121,7 +121,7 @@ fn with_the_switch_off_nothing_listens() {
 
 // Without the suite's `AI-MCP` flag the launcher's switch means nothing, and VectorCraft's own
 // consent lets agents in: “Let AI agents use this window” starts the link (on any free port for Control Port 0) and
-// publishes it for plain `vectorcraft-cli mcp`; Allow Agent Control off stops it again.
+// publishes it for plain `drawcraft-cli mcp`; Allow Agent Control off stops it again.
 #[test]
 fn without_the_flag_connect_agents_lets_agents_into_the_window() {
     let base = folders("no-flag");

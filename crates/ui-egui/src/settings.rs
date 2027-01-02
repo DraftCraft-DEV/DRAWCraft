@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use crate::{UiState, VectorcraftApp};
 
-/// What VectorCraft saves between runs.
+/// What DRAWCraft saves between runs.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct AppSettings {
@@ -16,8 +16,10 @@ pub struct AppSettings {
 }
 
 impl Settings for AppSettings {
-    const APP_ID: &'static str = "vectorcraft";
-    const FOLDER_NAME: &'static str = "VectorCraft";
+    const APP_ID: &'static str = "drawcraft";
+    /// Reverse-DNS on every platform: `DRAWCraft`/`drawcraft` is VectorCraft's legacy `DrawCraft`
+    /// folder (case-insensitive on Windows and macOS), and the two apps share no folder.
+    const FOLDER_NAME: &'static str = "dev.draftcraft.drawcraft";
     const SCHEMA_VERSION: u32 = 1;
 }
 

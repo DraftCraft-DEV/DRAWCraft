@@ -1,11 +1,12 @@
-//! `--present-mode <mode>` (or `VECTORCRAFT_PRESENT_MODE`) and `--frame-latency <frames>` (or
-//! `VECTORCRAFT_FRAME_LATENCY`) set how the window's frames reach the display for one launch. The
-//! modes are `fifo` (vsync), `autovsync` (the default: wgpu picks relaxed vsync, which tears a late
-//! frame, else vsync, by what the driver offers) and `novsync` (wgpu picks Immediate, else Mailbox,
-//! else Fifo). A mode the driver may not offer is never requested. The latency is the number of
-//! frames the swap chain may queue, 1 to 3. Unset, the app keeps its own surface settings. A flag
-//! overrides its variable; a value that isn't one of these stops the app with a message, as
-//! `--control` does. A launch that sets either one runs as its own app, as with `--new-instance`.
+//! `--present-mode <mode>` (or `DRAWCRAFT_PRESENT_MODE`) and `--frame-latency <frames>` (or
+//! `DRAWCRAFT_FRAME_LATENCY`; each also read as `VECTORCRAFT_...` when unset) set how the window's
+//! frames reach the display for one launch. The modes are `fifo` (vsync), `autovsync` (the
+//! default: wgpu picks relaxed vsync, which tears a late frame, else vsync, by what the driver
+//! offers) and `novsync` (wgpu picks Immediate, else Mailbox, else Fifo). A mode the driver may
+//! not offer is never requested. The latency is the number of frames the swap chain may queue, 1
+//! to 3. Unset, the app keeps its own surface settings. A flag overrides its variable; a value
+//! that isn't one of these stops the app with a message, as `--control` does. A launch that sets
+//! either one runs as its own app, as with `--new-instance`.
 //! Preferences › Performance › Low-Latency Drawing (`lowLatencyDrawing`, off by default, read at
 //! start-up) asks for `novsync` when neither the flag nor the variable sets the mode. Whenever the
 //! surface presents without vsync, frames start at most 240 times a second. On macOS's OpenGL
@@ -88,18 +89,19 @@ impl Overrides {
         Ok(false)
     }
 
-    /// Fills what the flags left unset from `VECTORCRAFT_PRESENT_MODE` and `VECTORCRAFT_FRAME_LATENCY`.
-    /// Unset or empty is no override; a variable is not read when its flag was given.
+    /// Fills what the flags left unset from `DRAWCRAFT_PRESENT_MODE` and `DRAWCRAFT_FRAME_LATENCY`
+    /// (or VectorCraft's names of them, which an error then names). Unset or empty is no override; a
+    /// variable is not read when its flag was given.
     pub fn with_env(self, mode_var: Option<OsString>, latency_var: Option<OsString>) -> Result<Self, String> {
         let set = |v: Option<OsString>| v.filter(|v| !v.is_empty()).map(|v| v.to_string_lossy().into_owned());
         let mode = match (self.mode, set(mode_var)) {
             (Some(m), _) => Some(m),
-            (None, Some(v)) => Some(mode("VECTORCRAFT_PRESENT_MODE", Some(&v))?),
+            (None, Some(v)) => Some(mode(&vectorcraft_engine::doc::app_env::shown_name("PRESENT_MODE"), Some(&v))?),
             (None, None) => None,
         };
         let latency = match (self.latency, set(latency_var)) {
             (Some(n), _) => Some(n),
-            (None, Some(v)) => Some(latency("VECTORCRAFT_FRAME_LATENCY", Some(&v))?),
+            (None, Some(v)) => Some(latency(&vectorcraft_engine::doc::app_env::shown_name("FRAME_LATENCY"), Some(&v))?),
             (None, None) => None,
         };
         Ok(Self { mode, latency })
@@ -225,11 +227,8 @@ mod tests {
         assert_eq!(none.with_env(None, None), Ok(none));
         assert_eq!(none.with_env(Some("".into()), Some("".into())), Ok(none));
         assert_eq!(none.with_env(Some("FIFO".into()), Some("2".into())), Ok(Overrides { mode: Some(Mode::Fifo), latency: Some(2) }));
-        assert_eq!(
-            none.with_env(Some("mailbox".into()), None),
-            Err("VECTORCRAFT_PRESENT_MODE needs fifo, autovsync or novsync, not `mailbox`".into())
-        );
-        assert_eq!(none.with_env(None, Some("0".into())), Err("VECTORCRAFT_FRAME_LATENCY needs 1, 2 or 3 frames, not `0`".into()));
+        assert_eq!(none.with_env(Some("mailbox".into()), None), Err("DRAWCRAFT_PRESENT_MODE needs fifo, autovsync or novsync, not `mailbox`".into()));
+        assert_eq!(none.with_env(None, Some("0".into())), Err("DRAWCRAFT_FRAME_LATENCY needs 1, 2 or 3 frames, not `0`".into()));
         // A flag wins, and its variable is not read, so a bad value there doesn't stop the app.
         let flags = Overrides { mode: Some(Mode::NoVsync), latency: Some(3) };
         assert_eq!(flags.with_env(Some("bad".into()), Some("9".into())), Ok(flags));

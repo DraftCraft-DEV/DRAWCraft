@@ -88,7 +88,7 @@ fn the_report_names_the_stage_the_activity_the_commands_and_the_platform() {
     let s = Sample { step: 9, stage: Stage::Interface, activity: Activity::ClipboardRead };
     let text = report(UNIX_EPOCH + Duration::from_secs(1_794_385_145), ms(3_240), s, &beacon, Duration::from_secs(754), &facts());
     for want in [
-        "VectorCraft hang report, 2026-11-11T08:19:05.000Z",
+        "DRAWCraft hang report, 2026-11-11T08:19:05.000Z",
         "has not moved on for 3.2 s",
         "Stage: running the interface",
         "Waiting on: reading the system clipboard",
@@ -101,6 +101,10 @@ fn the_report_names_the_stage_the_activity_the_commands_and_the_platform() {
     ] {
         assert!(text.contains(want), "{want:?} missing from:\n{text}");
     }
+    // DRAWCraft's own version goes with its own name; VectorCraft's name only with the upstream release it is built on.
+    let (name, version) = (vectorcraft_ui_egui::os_window::APP_NAME, vectorcraft_ui_egui::os_window::version());
+    let platform = format!("{name} {version} (VectorCraft {}) on ", vectorcraft_engine::doc::UPSTREAM_VERSION);
+    assert!(text.contains(&platform), "{platform:?} missing from:\n{text}");
 }
 
 #[test]
@@ -274,7 +278,7 @@ fn troubleshooting_info_holds_both_sessions_reports() {
     *shared.last.lock().unwrap() = Some("VectorCraft hang report, this session\n".to_string());
     let beacon = Beacon::new();
     let text = troubleshooting(&shared, &beacon, UNIX_EPOCH);
-    assert!(text.starts_with("VectorCraft troubleshooting info, 1970-01-01T00:00:00.000Z\n"));
+    assert!(text.starts_with("DRAWCraft troubleshooting info, 1970-01-01T00:00:00.000Z\n"));
     assert!(text.contains("This session's last hang report:\nVectorCraft hang report, this session\n"));
     assert!(text.contains("(it was closed while it did not answer):\nVectorCraft hang report, last session\n"));
     assert!(text.contains("Recent commands, oldest first: none"));

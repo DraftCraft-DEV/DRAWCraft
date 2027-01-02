@@ -13,22 +13,41 @@ use std::path::Path;
 /// Where `build.rs` assembles the folder, under its `OUT_DIR`.
 pub const BUILD_DIR: &str = "font-folder";
 
-/// The folder's name beside the program, and under `share/vectorcraft` and `Resources`.
+/// The folder's name beside the program, and under `share/drawcraft` and `Resources`.
 pub const NAME: &str = "fonts";
 
 /// The environment variable that names the folder instead.
-pub const DIR_VAR: &str = "VECTORCRAFT_FONTS_DIR";
+pub const DIR_VAR: &str = "DRAWCRAFT_FONTS_DIR";
 
 /// The build environment variable that, set to `1`, compiles every face into a desktop build
 /// instead of reading the folder.
-pub const EMBED_VAR: &str = "VECTORCRAFT_EMBED_FONTS";
+pub const EMBED_VAR: &str = "DRAWCRAFT_EMBED_FONTS";
 
 /// A value of `1` makes a packaged build. When unset, a nonempty [`BUILD_SHA_VAR`] makes a packaged
 /// build. Any other value keeps the build's own font folder in runtime lookup.
-pub const PACKAGED_VAR: &str = "VECTORCRAFT_PACKAGED";
+pub const PACKAGED_VAR: &str = "DRAWCRAFT_PACKAGED";
 
 /// The source commit that the packaging scripts and the release and nightly builds set.
-pub const BUILD_SHA_VAR: &str = "VECTORCRAFT_BUILD_SHA";
+pub const BUILD_SHA_VAR: &str = "DRAWCRAFT_BUILD_SHA";
+
+/// The prefix of DRAWCraft's names of the variables above. Each is also read under VectorCraft's
+/// name, with [`UPSTREAM_PREFIX`], when DRAWCraft's is unset ([`env_var`]).
+pub const PREFIX: &str = "DRAWCRAFT_";
+
+/// The prefix of VectorCraft's names of the variables above.
+pub const UPSTREAM_PREFIX: &str = "VECTORCRAFT_";
+
+/// VectorCraft's name of the variable `var`, one of the above: `VECTORCRAFT_FONTS_DIR` for
+/// [`DIR_VAR`].
+pub fn upstream_name(var: &str) -> String {
+    var.strip_prefix(PREFIX).map_or_else(|| var.to_owned(), |rest| format!("{UPSTREAM_PREFIX}{rest}"))
+}
+
+/// The value of the variable `var`, one of the above, when it is set, else of VectorCraft's name of
+/// it ([`upstream_name`]). A build script also reruns when either name changes.
+pub fn env_var(var: &str) -> Option<std::ffi::OsString> {
+    std::env::var_os(var).or_else(|| std::env::var_os(upstream_name(var)))
+}
 
 /// The file that holds the folder's id.
 pub const ID_FILE: &str = "id.txt";

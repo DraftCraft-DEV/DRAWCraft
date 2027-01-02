@@ -22,11 +22,12 @@ pub trait Backend {
     fn describe(&self) -> String;
 }
 
-/// The control token a running app was started with: `VECTORCRAFT_CONTROL_TOKEN`, else the
-/// trimmed content of the file `VECTORCRAFT_CONTROL_TOKEN_FILE` names. One place reads it, for
-/// MCP and the CLI alike.
+/// The control token a running app was started with: `DRAWCRAFT_CONTROL_TOKEN`, else the
+/// trimmed content of the file `DRAWCRAFT_CONTROL_TOKEN_FILE` names. One place reads it, for
+/// MCP and the CLI alike. VectorCraft's `VECTORCRAFT_` names are not read: they are a VectorCraft
+/// window's token.
 pub fn control_token() -> Result<String, String> {
-    let names = EnvNames::for_app("VECTORCRAFT");
+    let names = EnvNames::for_app(vectorcraft_doc::app_env::PREFIX);
     let options = ControlOptions::from_env(&names).map_err(|e| e.to_string())?;
     let missing = || format!("no control token: set {} (or {} to a file that holds it)", names.token, names.token_file);
     if let Some(token) = options.token {
@@ -43,7 +44,7 @@ pub fn control_token() -> Result<String, String> {
 /// Opens and signs in one control connection; [`ControlClient::connect`] outside tests.
 pub(crate) type Connect = fn(SocketAddr, &str) -> Result<ControlClient, ConnectError>;
 
-/// A running VectorCraft app, reached through its loopback control port.
+/// A running DRAWCraft app, reached through its loopback control port.
 pub struct Remote {
     addr: String,
     sock: SocketAddr,
@@ -82,10 +83,10 @@ impl Remote {
         if !self.client.as_ref().is_some_and(ControlClient::is_usable) {
             self.client = None;
             let client = (self.connect)(self.sock, &self.token)
-                .map_err(|e| format!("VectorCraft app at {} is not reachable: {e}; `{method}`: nothing was sent", self.addr))?;
+                .map_err(|e| format!("DRAWCraft app at {} is not reachable: {e}; `{method}`: nothing was sent", self.addr))?;
             self.client = Some(client);
         }
-        self.client.as_mut().ok_or_else(|| format!("VectorCraft app at {} is not reachable; `{method}`: nothing was sent", self.addr))
+        self.client.as_mut().ok_or_else(|| format!("DRAWCraft app at {} is not reachable; `{method}`: nothing was sent", self.addr))
     }
 }
 
@@ -108,9 +109,9 @@ impl Backend for Remote {
             // The connection survived: the app answered with this error.
             Err(e) if !client.is_broken() => Err(e),
             Err(_) if cancellable && vectorcraft_engine::cancel::is_cancelled() => Err(format!(
-                "VectorCraft app at {addr}: `{method}` cancelled; the app may still finish what it was asked, which can't be stopped from here"
+                "DRAWCraft app at {addr}: `{method}` cancelled; the app may still finish what it was asked, which can't be stopped from here"
             )),
-            Err(e) => Err(format!("VectorCraft app at {addr}: `{method}` failed: {e}; operation may have completed; inspect state before retrying")),
+            Err(e) => Err(format!("DRAWCraft app at {addr}: `{method}` failed: {e}; operation may have completed; inspect state before retrying")),
         }
     }
 

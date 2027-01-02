@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- This package declares the types shared-mime-info lacks for the formats in the desktop entry's
      MimeType line. The desktop entry lists these types with the shared ones; a test in
-     apps/vectorcraft/src/main.rs checks both files. -->
+     apps/vectorcraft/src/tests.rs checks both files. -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-vectorcraft">
-    <comment>VectorCraft document</comment>
-    <comment xml:lang="ru">Документ VectorCraft</comment>
-    <icon name="ai.storyteller.vectorcraft"/>
+    <comment>DRAWCraft document</comment>
+    <comment xml:lang="ru">Документ DRAWCraft</comment>
+    <icon name="dev.draftcraft.drawcraft"/>
     <glob pattern="*.vectorcraft"/>
     <glob pattern="*.drawcraft"/>
   </mime-type>
   <mime-type type="application/x-vectorcraft-template">
-    <comment>VectorCraft template</comment>
-    <comment xml:lang="ru">Шаблон VectorCraft</comment>
+    <comment>DRAWCraft template</comment>
+    <comment xml:lang="ru">Шаблон DRAWCraft</comment>
     <sub-class-of type="application/x-vectorcraft"/>
     <glob pattern="*.vctemplate"/>
   </mime-type>
