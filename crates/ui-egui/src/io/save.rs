@@ -929,6 +929,15 @@ fn compare_for(path: Option<&str>) -> Compare {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+/// The extension the save panel gives the suggested name: the format's first, or the extension of
+/// the document's own file when the format also writes that one, so a `.vectorcraft` file is
+/// offered as `.vectorcraft` and stays readable as current by VectorCraft.
+fn suggested_extension(path: Option<&str>, format: &Format) -> String {
+    let own = path.map(fileio::extension).filter(|e| format.extensions.iter().any(|x| x.eq_ignore_ascii_case(e)));
+    own.unwrap_or_else(|| format.extensions.first().map_or_else(String::new, |e| (*e).to_string()))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 /// Starts the active document's save on its flow: the picker, or the changed-on-disk check of
 /// its own file, then the write.
 fn start_flow(app: &mut VectorcraftApp, first: &SavePlan, s: Start<'_>) -> Result<Value, String> {
@@ -943,7 +952,7 @@ fn start_flow(app: &mut VectorcraftApp, first: &SavePlan, s: Start<'_>) -> Resul
         key: save_key(uid),
         name: s.name.clone(),
         path: st.path.clone().map(PathBuf::from),
-        extension: first.format.extensions.first().map_or_else(String::new, |e| (*e).to_string()),
+        extension: suggested_extension(st.path.as_deref(), first.format),
         filters: file_asks::filters(&if template { fileio::template_filters(id) } else { fileio::save_filters(id) }),
         purpose: if template { "template" } else { "document" }.into(),
         saved: None,
